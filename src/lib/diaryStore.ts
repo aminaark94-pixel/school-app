@@ -349,6 +349,15 @@ function compressToJpeg(dataUrl: string, maxSide = 1600, quality = 0.8): Promise
   });
 }
 
+function blobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(new Error('Could not encode file.'));
+    reader.readAsDataURL(blob);
+  });
+}
+
 async function uploadAttachments(
   supabase: SupabaseClient,
   schoolId: string,
@@ -373,7 +382,19 @@ async function uploadAttachments(
       const { error } = await supabase.storage
         .from(BUCKET)
         .upload(path, blob, { contentType: isPdf ? 'application/pdf' : 'image/jpeg', upsert: false });
-      if (error) throw new Error(`${isPdf ? 'PDF' : 'Photo'} upload failed: ${error.message}`);
+      if (error) {
+        const msg = error.message || '';
+        const isMissingBucket =
+          msg.toLowerCase().includes('bucket not found') || msg.toLowerCase().includes('nosuchbucket');
+        if (isMissingBucket) {
+          if (isPdf && blob.size > 3 * 1024 * 1024) {
+            throw new Error('PDF is over 3 MB. Please upload a smaller PDF or configure the diary-media storage bucket.');
+          }
+          const inlineUrl = isPdf ? att.url : await blobToDataUrl(blob);
+          return { ...att, url: inlineUrl };
+        }
+        throw new Error(`${isPdf ? 'PDF' : 'Photo'} upload failed: ${msg}`);
+      }
 
       const { data } = supabase.storage.from(BUCKET).getPublicUrl(path);
       return { ...att, url: data.publicUrl };
