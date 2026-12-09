@@ -71,6 +71,7 @@ export const DiaryModule: React.FC<{ initialSubject?: string }> = ({ initialSubj
   const [activeTab, setActiveTab] = useState<'feed' | 'absent_catchup'>('feed');
   const [submitError, setSubmitError] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+  const [expandedSubjects, setExpandedSubjects] = useState<Record<string, boolean>>({});
 
   // Input Mode: 'photo' (Primary - Upload Planner PDF / Class Work) vs 'text' (Secondary - Type / write)
   const [primaryInputMode, setPrimaryInputMode] = useState<'photo' | 'text'>('photo');
@@ -272,6 +273,24 @@ export const DiaryModule: React.FC<{ initialSubject?: string }> = ({ initialSubj
     return matchesClass && matchesSubject;
   });
 
+  // Group filtered diary entries by subject so each subject appears only once on the page
+  const subjectGroups = React.useMemo(() => {
+    const map = new Map<string, DiaryEntry[]>();
+    for (const entry of filteredDiary) {
+      const list = map.get(entry.subject);
+      if (list) {
+        list.push(entry);
+      } else {
+        map.set(entry.subject, [entry]);
+      }
+    }
+    return Array.from(map.entries()).map(([subject, entries]) => ({
+      subject,
+      latest: entries[0],
+      older: entries.slice(1),
+    }));
+  }, [filteredDiary]);
+
   const currentStudentObj = students.find((s) => s.id === selectedStudentId);
   const todayDateStr = todayPK();
   const isCurrentStudentAbsentToday = attendance.some(
@@ -382,6 +401,7 @@ export const DiaryModule: React.FC<{ initialSubject?: string }> = ({ initialSubj
               id="btn-new-diary-entry"
               onClick={() => {
                 setSubmitError('');
+                if (selectedSubject !== 'All') setFormSubject(selectedSubject);
                 setIsComposeOpen(true);
               }}
               className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl font-bold text-xs text-white bg-[var(--t-primary)] hover:opacity-90 shadow-xs transition active:scale-95"
@@ -485,9 +505,9 @@ export const DiaryModule: React.FC<{ initialSubject?: string }> = ({ initialSubj
       )}
 
       {/* Class & Subject Filter Bar */}
-      <div data-tour="diary-filters" className="bg-white p-3.5 rounded-2xl border border-[var(--t-sand)] flex flex-wrap items-center justify-between gap-3 text-xs">
-        <div className="flex flex-wrap items-center gap-3">
-          {!isParent && (
+      <div data-tour="diary-filters" className="bg-white p-3.5 rounded-2xl border border-[var(--t-sand)] space-y-3 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {!isParent ? (
             <div className="flex items-center gap-2">
               <label htmlFor="select-diary-class" className="font-semibold text-slate-700">Class</label>
               <select
@@ -504,27 +524,44 @@ export const DiaryModule: React.FC<{ initialSubject?: string }> = ({ initialSubj
                 ))}
               </select>
             </div>
+          ) : (
+            <span className="font-semibold text-slate-700">Subjects</span>
           )}
 
-          <div className="flex items-center gap-2">
-            <label htmlFor="select-diary-subject" className="font-semibold text-slate-700">Subject</label>
-            <select
-              id="select-diary-subject"
-              value={selectedSubject}
-              onChange={(e) => setSelectedSubject(e.target.value)}
-              className="bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 font-bold text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-[var(--t-primary)]"
-            >
-              {subjectsList.map((sub) => (
-                <option key={sub} value={sub}>
-                  {sub === 'All' ? 'All subjects' : sub}
-                </option>
-              ))}
-            </select>
+          <div className="text-xs font-semibold text-slate-500">
+            {subjectGroups.length} {subjectGroups.length === 1 ? 'subject' : 'subjects'}
           </div>
         </div>
 
-        <div className="text-xs font-semibold text-slate-600">
-          {filteredDiary.length} {filteredDiary.length === 1 ? 'entry' : 'entries'}
+        {/* One pill per subject (no duplicates) */}
+        <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Filter by subject">
+          {subjectsList.map((sub) => {
+            const active = selectedSubject === sub;
+            const hasEntries =
+              sub === 'All'
+                ? diary.length > 0
+                : diary.some((d) => d.subject === sub && (selectedClass === 'All' || d.class_id === selectedClass));
+            return (
+              <button
+                key={sub}
+                type="button"
+                onClick={() => setSelectedSubject(sub)}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition ${
+                  active
+                    ? 'bg-[var(--t-primary)] text-white shadow-xs'
+                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200/80'
+                }`}
+              >
+                <span>{sub === 'All' ? 'All subjects' : sub}</span>
+                {sub !== 'All' && hasEntries && (
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full ${active ? 'bg-white' : 'bg-[var(--t-primary)]'}`}
+                    aria-hidden="true"
+                  />
+                )}
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -557,88 +594,111 @@ export const DiaryModule: React.FC<{ initialSubject?: string }> = ({ initialSubj
         </div>
       )}
 
-      {/* 5. Diary Entries Feed */}
-      {filteredDiary.length === 0 ? (
-        <div className="bg-white rounded-3xl border border-slate-200/80 p-12 text-center space-y-3">
-          <div className="w-14 h-14 rounded-2xl bg-[#FAF8F2] text-[#8B0000] mx-auto flex items-center justify-center shadow-xs">
-            <BookOpen className="w-7 h-7" />
+      {/* 5. Diary Entries Feed (one card per subject, older posts expandable inside) */}
+      {subjectGroups.length === 0 ? (
+        <div className="bg-white rounded-3xl border border-slate-200/80 p-10 text-center space-y-3">
+          <div className="w-12 h-12 rounded-2xl bg-[var(--t-bg)] text-[var(--t-primary)] mx-auto flex items-center justify-center">
+            <BookOpen className="w-6 h-6" />
           </div>
-          <h4 className="font-extrabold text-slate-800 text-sm font-['Outfit',sans-serif]">
-            No Diary Entries For This Selection Yet
+          <h4 className="font-bold text-slate-800 text-sm">
+            No homework posted yet
           </h4>
           <p className="text-xs text-slate-500 max-w-md mx-auto">
-            {isParent && !selectedStudentId ? 'Ask your school to link your child to this account.' : 'No homework matches these filters.'}
+            {isParent && !selectedStudentId
+              ? 'Ask your school to link your child to this account.'
+              : selectedSubject !== 'All'
+                ? `No homework posted for ${selectedSubject} yet.`
+                : 'No homework matches these filters.'}
           </p>
           {isTeacherOrAdmin && (
             <button
-              onClick={() => setIsComposeOpen(true)}
-              className="mt-2 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#8B0000] hover:bg-[#700000] transition shadow-xs"
+              onClick={() => {
+                setSubmitError('');
+                if (selectedSubject !== 'All') setFormSubject(selectedSubject);
+                setIsComposeOpen(true);
+              }}
+              className="mt-2 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-white bg-[var(--t-primary)] hover:opacity-90 transition shadow-xs"
             >
               <Upload className="w-4 h-4" />
-              Upload Work Planner PDF or Class Work Notes
+              Post {selectedSubject !== 'All' ? selectedSubject : 'homework'}
             </button>
           )}
         </div>
       ) : (
-        <div data-tour="diary-feed" className="grid grid-cols-1 gap-5">
-          {filteredDiary.map((entry) => {
-            const hasParentRead = currentStudentObj
-              ? entry.read_by_parents.some(
-                  (r) => r.parent_id === currentUser?.id && r.student_id === currentStudentObj.id
-                )
-              : false;
-
+        <div data-tour="diary-feed" className="grid grid-cols-1 gap-4">
+          {subjectGroups.map(({ subject, latest, older }) => {
+            const isExpanded = Boolean(expandedSubjects[subject]);
+            const visibleEntries = isExpanded ? [latest, ...older] : [latest];
             return (
-              <article
-                key={entry.id}
-                className="bg-white rounded-3xl border border-slate-200/90 shadow-sm overflow-hidden transition hover:shadow-md"
-              >
-                {/* Entry Header */}
-                <div className="p-5 sm:p-6 bg-gradient-to-r from-[#FAF8F2] via-white to-slate-50 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <span className="w-3 h-3 rounded-full bg-[#8B0000]" />
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-base sm:text-lg font-black text-slate-900 font-['Outfit',sans-serif]">
-                          {entry.subject}
-                        </span>
-                        <span className="text-xs font-extrabold px-2.5 py-0.5 rounded-lg bg-[#8B0000]/10 text-[#8B0000]">
-                          {entry.class_id} (Sec {entry.section})
-                        </span>
+              <div key={subject} className="space-y-2.5">
+                {visibleEntries.map((entry, idx) => {
+                  const hasParentRead = currentStudentObj
+                    ? entry.read_by_parents.some(
+                        (r) => r.parent_id === currentUser?.id && r.student_id === currentStudentObj.id
+                      )
+                    : false;
+
+                  return (
+                    <article
+                      key={entry.id}
+                      className="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden transition hover:shadow-sm"
+                    >
+                      {/* Entry Header */}
+                      <div className="px-4 py-3.5 sm:px-5 bg-slate-50/70 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex items-center gap-3">
+                          <span className="w-2.5 h-2.5 rounded-full bg-[var(--t-primary)]" />
+                          <div>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="text-base font-bold text-slate-900">
+                                {entry.subject}
+                              </span>
+                              <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-[var(--t-primary)]/10 text-[var(--t-primary)]">
+                                {entry.class_id} (Sec {entry.section})
+                              </span>
+                              {idx === 0 && older.length > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setExpandedSubjects((prev) => ({ ...prev, [subject]: !prev[subject] }))
+                                  }
+                                  className="text-xs font-semibold px-2 py-0.5 rounded-md bg-slate-200/70 text-slate-700 hover:bg-slate-200 transition"
+                                >
+                                  {isExpanded ? 'Hide older' : `+${older.length} older`}
+                                </button>
+                              )}
+                            </div>
+                            <p className="text-xs text-slate-500 mt-0.5">
+                              {entry.teacher_name} · {formatDate(entry.date)}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          {isTeacherOrAdmin && (
+                            <button
+                              onClick={() => setReadReceiptModalEntry(entry)}
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-purple-50 text-purple-700 hover:bg-purple-100 text-xs font-semibold transition border border-purple-200"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                              <span>{entry.read_by_parents.length} Signed</span>
+                            </button>
+                          )}
+
+                          {isTeacherOrAdmin && (
+                            <button
+                              onClick={() => {
+                                if (confirm('Are you sure you want to delete this diary entry?')) {
+                                  deleteDiaryEntry(entry.id);
+                                }
+                              }}
+                              className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition"
+                              title="Delete Entry"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          )}
+                        </div>
                       </div>
-                      <p className="text-xs text-slate-500 font-medium mt-0.5">
-                        Recorded by {entry.teacher_name} • {formatDate(entry.date)}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    {/* Read Receipts count for teachers */}
-                    {isTeacherOrAdmin && (
-                      <button
-                        onClick={() => setReadReceiptModalEntry(entry)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-purple-50 text-purple-700 hover:bg-purple-100 text-xs font-bold transition border border-purple-200 shadow-2xs"
-                      >
-                        <Eye className="w-3.5 h-3.5" />
-                        <span>{entry.read_by_parents.length} Parents Signed</span>
-                      </button>
-                    )}
-
-                    {isTeacherOrAdmin && (
-                      <button
-                        onClick={() => {
-                          if (confirm('Are you sure you want to delete this diary entry?')) {
-                            deleteDiaryEntry(entry.id);
-                          }
-                        }}
-                        className="p-2 text-slate-400 hover:text-rose-600 rounded-xl hover:bg-rose-50 transition"
-                        title="Delete Entry"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    )}
-                  </div>
-                </div>
 
                 {/* Main Content Area */}
                 <div className="p-4 sm:p-5 space-y-4">
@@ -793,6 +853,9 @@ export const DiaryModule: React.FC<{ initialSubject?: string }> = ({ initialSubj
                   )}
                 </div>
               </article>
+                  );
+                })}
+              </div>
             );
           })}
         </div>
