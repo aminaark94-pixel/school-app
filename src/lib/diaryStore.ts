@@ -397,7 +397,21 @@ async function uploadAttachments(
       }
 
       const { data } = supabase.storage.from(BUCKET).getPublicUrl(path);
-      return { ...att, url: data.publicUrl };
+      // Verify the public URL is actually readable (a private or misconfigured bucket
+      // can allow upload() yet return 400/404 Bucket not found on /object/public/).
+      try {
+        const probe = await fetch(data.publicUrl, { method: 'HEAD' });
+        if (probe.ok) {
+          return { ...att, url: data.publicUrl };
+        }
+      } catch {
+        // Fall through to inline fallback below
+      }
+      if (isPdf && blob.size > 3 * 1024 * 1024) {
+        throw new Error('PDF is over 3 MB and public storage URL is not accessible.');
+      }
+      const inlineUrl = isPdf ? att.url : await blobToDataUrl(blob);
+      return { ...att, url: inlineUrl };
     })
   );
 }

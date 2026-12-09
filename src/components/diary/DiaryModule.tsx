@@ -107,6 +107,8 @@ export const DiaryModule: React.FC<{ initialSubject?: string }> = ({ initialSubj
   );
   const [pdfLoadError, setPdfLoadError] = useState<string>('');
   const [activeImageModal, setActiveImageModal] = useState<{ url: string; caption: string } | null>(null);
+  const [brokenImageIds, setBrokenImageIds] = useState<Record<string, boolean>>({});
+  const [modalImageBroken, setModalImageBroken] = useState(false);
   const [readReceiptModalEntry, setReadReceiptModalEntry] = useState<DiaryEntry | null>(null);
 
   const subjectsList = ['All', ...diarySubjects];
@@ -694,27 +696,38 @@ export const DiaryModule: React.FC<{ initialSubject?: string }> = ({ initialSubj
                           }
 
                           // Class Work Photo
+                          const isBroken = Boolean(brokenImageIds[att.id]);
                           return (
                             <div
                               key={att.id}
-                              className="group relative rounded-xl border border-slate-200 overflow-hidden bg-slate-900 cursor-pointer"
-                              onClick={() => setActiveImageModal({ url: att.url, caption: att.caption })}
+                              className="group relative rounded-xl border border-slate-200 overflow-hidden bg-slate-100 cursor-pointer"
+                              onClick={() => {
+                                if (!isBroken) {
+                                  setModalImageBroken(false);
+                                  setActiveImageModal({ url: att.url, caption: att.caption });
+                                }
+                              }}
                             >
-                              <img
-                                src={att.url}
-                                alt={att.caption}
-                                className="w-full h-36 object-cover group-hover:scale-105 transition duration-300 opacity-95 group-hover:opacity-100"
-                                referrerPolicy="no-referrer"
-                              />
-                              <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/25 to-transparent flex flex-col justify-end p-3 text-white">
-                                <span className="text-xs font-bold line-clamp-1">{att.caption}</span>
-                                <div className="mt-1 flex items-center justify-between text-xs text-purple-200 font-semibold">
-                                  <span>Class Work Note</span>
-                                  <span className="flex items-center gap-1 text-white underline">
-                                    <Maximize2 className="w-3 h-3" /> Zoom
-                                  </span>
+                              {isBroken ? (
+                                <div className="w-full h-36 flex flex-col items-center justify-center gap-1.5 p-3 text-center bg-slate-100 text-slate-500">
+                                  <ImageIcon className="w-6 h-6 text-slate-400" />
+                                  <span className="text-xs font-semibold text-slate-600 line-clamp-1">{att.caption}</span>
+                                  <span className="text-[11px] text-slate-400">Image unavailable (please re-upload)</span>
                                 </div>
-                              </div>
+                              ) : (
+                                <>
+                                  <img
+                                    src={att.url}
+                                    alt={att.caption}
+                                    onError={() => setBrokenImageIds((prev) => ({ ...prev, [att.id]: true }))}
+                                    className="w-full h-36 object-cover group-hover:scale-105 transition duration-300"
+                                  />
+                                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/20 to-transparent flex flex-col justify-end p-3 text-white">
+                                    <span className="text-xs font-bold line-clamp-1">{att.caption}</span>
+                                    <span className="text-[11px] text-white/80">Tap to view</span>
+                                  </div>
+                                </>
+                              )}
                             </div>
                           );
                         })}
@@ -1236,11 +1249,20 @@ export const DiaryModule: React.FC<{ initialSubject?: string }> = ({ initialSubj
             >
               <X className="w-6 h-6" />
             </button>
-            <img
-              src={activeImageModal.url}
-              alt={activeImageModal.caption}
-              className="max-h-[82vh] w-auto max-w-full rounded-2xl shadow-2xl object-contain border border-white/20"
-            />
+            {modalImageBroken ? (
+              <div className="bg-white rounded-2xl p-8 text-center space-y-2 max-w-sm shadow-2xl">
+                <ImageIcon className="w-8 h-8 text-slate-400 mx-auto" />
+                <p className="text-sm font-bold text-slate-800">Image unavailable</p>
+                <p className="text-xs text-slate-500">This attachment could not be loaded. Please re-upload it.</p>
+              </div>
+            ) : (
+              <img
+                src={activeImageModal.url}
+                alt={activeImageModal.caption}
+                onError={() => setModalImageBroken(true)}
+                className="max-h-[82vh] w-auto max-w-full rounded-2xl shadow-2xl object-contain border border-white/20"
+              />
+            )}
             <div className="mt-3 bg-black/70 px-4 py-2 rounded-xl text-white text-xs font-bold max-w-xl text-center">
               {activeImageModal.caption}
             </div>
