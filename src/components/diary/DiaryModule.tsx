@@ -21,6 +21,7 @@ import {
   FileText,
   Download,
   Maximize2,
+  Info,
 } from 'lucide-react';
 import { useSchoolData } from '../../hooks/useSchoolData';
 import { DiaryEntry } from '../../types';
@@ -68,6 +69,8 @@ export const DiaryModule: React.FC<{ initialSubject?: string }> = ({ initialSubj
   useEffect(() => setSelectedSubject(initialSubject), [initialSubject]);
   const [isComposeOpen, setIsComposeOpen] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<'feed' | 'absent_catchup'>('feed');
+  const [submitError, setSubmitError] = useState<string>('');
+  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
   // Input Mode: 'photo' (Primary - Upload Planner PDF / Class Work) vs 'text' (Secondary - Type / write)
   const [primaryInputMode, setPrimaryInputMode] = useState<'photo' | 'text'>('photo');
@@ -102,12 +105,13 @@ export const DiaryModule: React.FC<{ initialSubject?: string }> = ({ initialSubj
   const [activePdfModal, setActivePdfModal] = useState<{ url: string; title: string; fileName?: string } | null>(
     null
   );
+  const [pdfLoadError, setPdfLoadError] = useState<string>('');
   const [activeImageModal, setActiveImageModal] = useState<{ url: string; caption: string } | null>(null);
   const [readReceiptModalEntry, setReadReceiptModalEntry] = useState<DiaryEntry | null>(null);
 
   const subjectsList = ['All', ...diarySubjects];
 
-  // Helper to determine if an attachment URL or object is a PDF
+  // Helper to determine if an attachment URL or object is a PDF (never guess from caption text alone)
   const isPdfAttachment = (att: {
     type?: string;
     url: string;
@@ -116,14 +120,43 @@ export const DiaryModule: React.FC<{ initialSubject?: string }> = ({ initialSubj
     isPdf?: boolean;
   }): boolean => {
     if (att.isPdf) return true;
-    if (att.type === 'document' || att.type === 'planner_pdf') return true;
     if (att.url.startsWith('data:application/pdf')) return true;
-    if (att.url.toLowerCase().split('?')[0].endsWith('.pdf')) return true;
+    const cleanUrl = att.url.toLowerCase().split('?')[0];
+    if (cleanUrl.endsWith('.pdf')) return true;
     if (att.fileName && att.fileName.toLowerCase().endsWith('.pdf')) return true;
-    if (att.caption && (att.caption.toLowerCase().includes('pdf') || att.caption.toLowerCase().includes('planner')))
-      return true;
+    if (att.type === 'document' && !/\.(jpe?g|png|gif|webp)$/i.test(cleanUrl)) return true;
     return false;
   };
+
+  useEffect(() => {
+    if (!activePdfModal) {
+      setPdfLoadError('');
+      return;
+    }
+    if (activePdfModal.url.startsWith('data:')) {
+      setPdfLoadError('');
+      return;
+    }
+    let cancelled = false;
+    fetch(activePdfModal.url)
+      .then(async (res) => {
+        if (cancelled) return;
+        if (!res.ok) {
+          const text = await res.text().catch(() => '');
+          if (text.includes('Bucket not found') || text.includes('NoSuchBucket')) {
+            setPdfLoadError('Storage bucket "diary-media" is not created in Supabase yet. Ask your admin/developer to create the "diary-media" bucket in Supabase Storage.');
+          } else {
+            setPdfLoadError(`Could not load file (HTTP ${res.status}).`);
+          }
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setPdfLoadError('');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [activePdfModal]);
 
   // Camera Stream Handler
   useEffect(() => {
@@ -269,15 +302,17 @@ export const DiaryModule: React.FC<{ initialSubject?: string }> = ({ initialSubj
     const finalClasswork =
       formClasswork.trim() ||
       (uploadedAttachments.length > 0
-        ? `[See attached ${uploadedAttachments.length} Work Planner PDF / Class Work note(s)]\nCovered textbook curriculum as recorded in daily work planner.`
-        : 'Daily class exercises and guided textbook discussions.');
+        ? 'See attached classwork / planner.'
+        : 'Daily class exercises and discussion.');
 
     const finalHomework =
       formHomework.trim() ||
       (uploadedAttachments.length > 0
-        ? `[Review attached Work Planner PDF / Class Work notes]\nComplete daily questions and transcribe assigned exercises into homework register.`
-        : 'Complete daily exercises and practice workbook questions.');
+        ? 'Review attached file and complete assigned exercises.'
+        : 'Complete daily practice exercises.');
 
+    setSubmitError('');
+    setIsSubmitting(true);
     try {
       await addDiaryEntry({
         class_id: formClass,
@@ -289,11 +324,20 @@ export const DiaryModule: React.FC<{ initialSubject?: string }> = ({ initialSubj
         due_date: formDueDate,
         attachments,
       });
-    } catch {
-      // diaryStore has already retained the form and shown the specific error.
+    } catch (err) {
+      const raw = err instanceof Error ? err.message : 'Could not post homework.';
+      if (raw.toLowerCase().includes('bucket not found') || raw.toLowerCase().includes('nosuchbucket')) {
+        setSubmitError(
+          'PDF / photo upload failed: Supabase Storage bucket "diary-media" is missing. Please create the "diary-media" bucket in Supabase Storage, or post text-only homework for now.'
+        );
+      } else {
+        setSubmitError(raw);
+      }
+      setIsSubmitting(false);
       return;
     }
 
+    setIsSubmitting(false);
     // Reset Form
     setFormClasswork('');
     setFormHomework('');
@@ -313,49 +357,47 @@ export const DiaryModule: React.FC<{ initialSubject?: string }> = ({ initialSubj
     <div className="space-y-6">
 
       {/* 2. Top Control & Action Bar */}
-      <div className="bg-white p-5 sm:p-6 rounded-[var(--t-radius-card,1.5rem)] border border-[var(--t-sand)] shadow-xs flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <div className="flex items-center gap-3.5">
-          <div className="w-12 h-12 rounded-2xl bg-[var(--t-primary)] text-[var(--t-on-primary,#fff)] flex items-center justify-center font-black shadow-xs border border-[var(--t-accent)]/40">
-            <BookOpen className="w-6 h-6 text-[var(--t-accent)]" />
+      <div className="bg-white p-4 sm:p-5 rounded-[var(--t-radius-card,1.25rem)] border border-[var(--t-sand)] shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-[var(--t-primary)] text-[var(--t-on-primary,#fff)] flex items-center justify-center shrink-0">
+            <BookOpen className="w-5 h-5 text-[var(--t-accent)]" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
-              <h3 className="text-lg sm:text-xl font-bold text-[var(--t-ink)] tracking-tight font-[family-name:var(--t-font-display)]">
-                Active Curriculum &amp; Planner Feed
-              </h3>
-              <span className="hidden sm:inline-block text-xs font-bold px-2.5 py-0.5 rounded-full bg-[var(--t-sand)] text-[var(--t-primary)] border border-[var(--t-accent)]/40 font-[family-name:var(--t-font-sans)]">
-                Digital Roster
-              </span>
-            </div>
-            <p className="text-xs text-[var(--t-ink)]/70 mt-0.5 font-medium">
-              Review assigned homework, work planner PDFs, and class work derivations.
+            <h3 className="text-base sm:text-lg font-bold text-[var(--t-ink)] tracking-tight font-[family-name:var(--t-font-display)]">
+              Homework &amp; Planner
+            </h3>
+            <p className="text-xs text-[var(--t-ink)]/65">
+              Daily classwork, homework &amp; planner PDFs
             </p>
           </div>
         </div>
 
         {/* Action Buttons */}
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           {isTeacherOrAdmin ? (
             <button
               data-tour="diary-post"
               id="btn-new-diary-entry"
-              onClick={() => setIsComposeOpen(true)}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-xs text-white bg-[var(--t-primary)] hover:opacity-90 shadow-xs transition active:scale-95"
+              onClick={() => {
+                setSubmitError('');
+                setIsComposeOpen(true);
+              }}
+              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl font-bold text-xs text-white bg-[var(--t-primary)] hover:opacity-90 shadow-xs transition active:scale-95"
             >
               <Upload className="w-4 h-4" />
               <span>Post homework</span>
             </button>
           ) : (
-            <div className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-[var(--t-primary)] bg-[var(--t-bg)] border border-[var(--t-sand)]">
-              <span>Parent View</span>
-            </div>
+            <span className="hidden sm:inline-flex items-center px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[var(--t-primary)] bg-[var(--t-bg)] border border-[var(--t-sand)]">
+              Parent View
+            </span>
           )}
 
           {/* Sub Tab Switcher */}
           <div className="flex items-center p-1 bg-[var(--t-bg)] rounded-xl border border-[var(--t-sand)] text-xs font-bold">
             <button
               onClick={() => setActiveTab('feed')}
-              className={`px-3.5 py-1.5 rounded-lg transition ${
+              className={`px-3 py-1.5 rounded-lg transition ${
                 activeTab === 'feed'
                   ? 'bg-white text-[var(--t-primary)] shadow-xs font-extrabold'
                   : 'text-slate-600 hover:text-slate-900'
@@ -363,38 +405,48 @@ export const DiaryModule: React.FC<{ initialSubject?: string }> = ({ initialSubj
             >
               Daily Feed ({filteredDiary.length})
             </button>
-            <button
-              onClick={() => setActiveTab('absent_catchup')}
-              className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg transition ${
-                activeTab === 'absent_catchup'
-                  ? 'bg-amber-500 text-white shadow-xs font-extrabold'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <AlertCircle className="w-3.5 h-3.5" />
-              <span>Absent Catch-Up</span>
-            </button>
+            <div className="relative group">
+              <button
+                onClick={() => setActiveTab('absent_catchup')}
+                title="Absent students can review today's classwork, homework & planner PDFs here to catch up from home."
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition ${
+                  activeTab === 'absent_catchup'
+                    ? 'bg-amber-500 text-white shadow-xs font-extrabold'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <AlertCircle className="w-3.5 h-3.5" />
+                <span>Absent Catch-Up</span>
+                <Info className="w-3 h-3 opacity-70" />
+              </button>
+              <div
+                role="tooltip"
+                className="pointer-events-none opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150 absolute right-0 top-full mt-2 w-64 z-30 rounded-xl bg-slate-900 text-white text-xs font-normal p-3 shadow-lg leading-relaxed"
+              >
+                Absent students can view today&apos;s classwork, homework, and planner PDFs here to complete missed work from home.
+              </div>
+            </div>
           </div>
         </div>
       </div>
 
       {/* Parent Persona Context Bar */}
       {isParent && (
-        <div className="bg-[var(--t-bg)] border border-[var(--t-sand)] rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-2xs">
-          <div className="flex items-center gap-3.5">
-            <div className="w-10 h-10 rounded-xl bg-[var(--t-primary)] text-white flex items-center justify-center font-black text-sm shadow-xs">
+        <div className="bg-[var(--t-bg)] border border-[var(--t-sand)] rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-[var(--t-primary)] text-white flex items-center justify-center font-black text-sm shrink-0">
               {currentStudentObj?.name.charAt(0) || 'S'}
             </div>
             <div>
-              <p className="text-xs text-[var(--t-primary)] font-extrabold uppercase tracking-wider">
-                Viewing Diary As Guardian of:
+              <p className="text-[11px] text-[var(--t-primary)] font-bold uppercase tracking-wider">
+                Student
               </p>
-              <div className="flex items-center gap-2 mt-0.5">
+              <div className="flex flex-wrap items-center gap-2 mt-0.5">
                 <select
                   id="select-parent-student"
                   value={selectedStudentId}
                   onChange={(e) => setSelectedStudentId(e.target.value)}
-                  className="bg-white border border-[var(--t-sand)] text-slate-900 font-extrabold text-sm rounded-xl px-3 py-1.5 focus:ring-2 focus:ring-[var(--t-primary)]"
+                  className="bg-white border border-[var(--t-sand)] text-slate-900 font-bold text-sm rounded-xl px-3 py-1 focus:ring-2 focus:ring-[var(--t-primary)]"
                 >
                   {parentStudents.length > 0 ? (
                     parentStudents.map((s) => (
@@ -407,7 +459,7 @@ export const DiaryModule: React.FC<{ initialSubject?: string }> = ({ initialSubj
                   )}
                 </select>
                 {isCurrentStudentAbsentToday && (
-                  <span className="px-2.5 py-1 rounded-full bg-rose-100 text-rose-700 text-xs font-black animate-pulse flex items-center gap-1">
+                  <span className="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700 text-xs font-bold flex items-center gap-1">
                     <AlertCircle className="w-3 h-3" /> Absent Today
                   </span>
                 )}
@@ -415,15 +467,23 @@ export const DiaryModule: React.FC<{ initialSubject?: string }> = ({ initialSubj
             </div>
           </div>
 
-          <div className="text-xs text-[var(--t-ink)] bg-white/90 px-3.5 py-2 rounded-xl border border-[var(--t-sand)] font-medium">
-            <span className="font-bold text-[var(--t-primary)]">Work Planner & Notes:</span> Review your child's daily work planner PDF, check
-            class work notes, and tap "Sign &amp; Mark as Read" to timestamp acknowledgment.
+          <div className="relative group self-start sm:self-center">
+            <span className="inline-flex items-center gap-1.5 text-xs text-[var(--t-ink)]/75 bg-white px-3 py-1.5 rounded-xl border border-[var(--t-sand)] font-medium cursor-help">
+              <Info className="w-3.5 h-3.5 text-[var(--t-primary)]" />
+              <span>How to acknowledge</span>
+            </span>
+            <div
+              role="tooltip"
+              className="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute right-0 top-full mt-2 w-64 z-30 rounded-xl bg-slate-900 text-white text-xs p-3 shadow-lg leading-relaxed"
+            >
+              Review your child&apos;s planner PDF and classwork notes, then tap &quot;Mark Diary as Read&quot; on any entry.
+            </div>
           </div>
         </div>
       )}
 
       {/* Class & Subject Filter Bar */}
-      <div data-tour="diary-filters" className="bg-white p-4 rounded-2xl border border-[var(--t-sand)] shadow-2xs flex flex-wrap items-center justify-between gap-3 text-xs">
+      <div data-tour="diary-filters" className="bg-white p-3.5 rounded-2xl border border-[var(--t-sand)] flex flex-wrap items-center justify-between gap-3 text-xs">
         <div className="flex flex-wrap items-center gap-3">
           {!isParent && (
             <div className="flex items-center gap-2">
@@ -461,44 +521,35 @@ export const DiaryModule: React.FC<{ initialSubject?: string }> = ({ initialSubj
           </div>
         </div>
 
-        <div className="text-sm font-semibold text-slate-700">
+        <div className="text-xs font-semibold text-slate-600">
           {filteredDiary.length} {filteredDiary.length === 1 ? 'entry' : 'entries'}
         </div>
       </div>
 
-      {/* 4. Absent Student Syllabus Catch-up Tab */}
+      {/* 4. Compact Absent Catch-up Strip (details on hover) */}
       {activeTab === 'absent_catchup' && (
-        <div className="bg-amber-50 border-2 border-amber-300/80 rounded-3xl p-5 sm:p-6 space-y-4 shadow-sm animate-in fade-in">
-          <div className="flex items-start gap-3.5">
-            <div className="p-2.5 bg-amber-500 text-white rounded-2xl shadow-xs">
-              <AlertCircle className="w-5 h-5" />
-            </div>
-            <div>
-              <h4 className="font-black text-amber-900 text-sm sm:text-base font-['Outfit',sans-serif]">
-                Absent Student Catch-Up Portal (Ghar Baithe Classwork &amp; Work Planner PDF)
-              </h4>
-              <p className="text-xs text-amber-800 mt-1 leading-relaxed">
-                Jo bachay kisi wajah se school nahi aa sake, unka syllabus peeche na rahe. Neeche teachers ki share ki
-                hui pure daily work planner PDF (CamScanner), class work derivations, aur daily homework dekh kar bachay
-                ghar bethe register par kaam complete kar sakte hain.
-              </p>
-            </div>
+        <div className="bg-amber-50/90 border border-amber-200 rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="flex items-center gap-2 text-amber-900 font-semibold">
+            <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+            <span>Absent Catch-Up:</span>
+            <span className="font-bold">{selectedClass}</span>
+            <span className="text-amber-700">·</span>
+            <span>{filteredDiary.length} {filteredDiary.length === 1 ? 'lesson' : 'lessons'}</span>
+            <span className="text-amber-700">·</span>
+            <span className="text-emerald-700 font-bold">
+              {filteredDiary.filter((d) => d.attachments && d.attachments.length > 0).length} files/scans
+            </span>
           </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="bg-white/90 p-3.5 rounded-2xl border border-amber-200 shadow-2xs">
-              <p className="text-xs uppercase tracking-wider text-amber-700 font-extrabold">Active Class</p>
-              <p className="text-base font-black text-slate-900 mt-0.5">{selectedClass}</p>
-            </div>
-            <div className="bg-white/90 p-3.5 rounded-2xl border border-amber-200 shadow-2xs">
-              <p className="text-xs uppercase tracking-wider text-amber-700 font-extrabold">Lessons Today</p>
-              <p className="text-base font-black text-slate-900 mt-0.5">{filteredDiary.length} Recorded</p>
-            </div>
-            <div className="bg-white/90 p-3.5 rounded-2xl border border-amber-200 shadow-2xs">
-              <p className="text-xs uppercase tracking-wider text-amber-700 font-extrabold">Planner &amp; Class Work Scans</p>
-              <p className="text-base font-black text-emerald-600 mt-0.5">
-                {filteredDiary.filter((d) => d.attachments && d.attachments.length > 0).length} Scans / Docs Available
-              </p>
+          <div className="relative group">
+            <span className="inline-flex items-center gap-1 text-amber-800 font-semibold cursor-help">
+              <Info className="w-3.5 h-3.5" />
+              <span>Info</span>
+            </span>
+            <div
+              role="tooltip"
+              className="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute right-0 top-full mt-2 w-64 z-30 rounded-xl bg-slate-900 text-white text-xs font-normal p-3 shadow-lg leading-relaxed"
+            >
+              Students who missed school can open the planner PDFs and classwork notes below to catch up from home.
             </div>
           </div>
         </div>
@@ -588,21 +639,11 @@ export const DiaryModule: React.FC<{ initialSubject?: string }> = ({ initialSubj
                 </div>
 
                 {/* Main Content Area */}
-                <div className="p-5 sm:p-6 space-y-5">
-                  {/* Attachments Section: Work Planner PDF & Class Work Photos */}
+                <div className="p-4 sm:p-5 space-y-4">
+                  {/* Attachments Section: Clean inline strip without nested wrapper boxes */}
                   {entry.attachments && entry.attachments.length > 0 && (
-                    <div className="space-y-3 bg-[#FAF8F2] p-4 sm:p-5 rounded-2xl border border-[#ECE5F4]">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-black uppercase tracking-wider text-[#8B0000] flex items-center gap-2 font-['Outfit',sans-serif]">
-                          <FileText className="w-4 h-4 text-[#8B0000]" />
-                          Work Planner PDFs &amp; Class Work Notes ({entry.attachments.length})
-                        </span>
-                        <span className="text-xs text-slate-500 font-semibold">
-                          Tap PDF to read multi-page planner or view notes
-                        </span>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                    <div className="space-y-2">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
                         {entry.attachments.map((att) => {
                           const isPdf = isPdfAttachment(att);
 
@@ -610,27 +651,20 @@ export const DiaryModule: React.FC<{ initialSubject?: string }> = ({ initialSubj
                             return (
                               <div
                                 key={att.id}
-                                className="group relative rounded-2xl border-2 border-rose-200/90 bg-white p-4 shadow-sm hover:shadow-md hover:border-[#8B0000] transition flex flex-col justify-between"
+                                className="flex items-center justify-between gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2.5 hover:border-[var(--t-primary)] transition"
                               >
-                                <div>
-                                  <div className="flex items-center justify-between mb-3">
-                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-rose-100 text-rose-800 text-xs font-black uppercase tracking-wider">
-                                      <FileText className="w-3 h-3 text-rose-700" />
-                                      PDF Document
-                                    </span>
-                                    <span className="text-xs font-bold text-slate-400">
-                                      {att.fileSize || 'CamScanner Scan'}
-                                    </span>
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                  <div className="w-8 h-8 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
+                                    <FileText className="w-4 h-4" />
                                   </div>
-                                  <h5 className="font-extrabold text-slate-900 text-xs line-clamp-2 leading-tight">
-                                    {att.caption}
-                                  </h5>
-                                  <p className="text-xs text-slate-500 truncate mt-1">
-                                    {att.fileName || 'Daily_Work_Planner.pdf'}
-                                  </p>
+                                  <div className="min-w-0">
+                                    <p className="font-bold text-slate-900 text-xs truncate">{att.caption}</p>
+                                    <p className="text-[11px] text-slate-500 truncate">
+                                      PDF {att.fileSize ? `· ${att.fileSize}` : ''}
+                                    </p>
+                                  </div>
                                 </div>
-
-                                <div className="pt-4 flex items-center gap-2 border-t border-slate-100 mt-3">
+                                <div className="flex items-center gap-1 shrink-0">
                                   <button
                                     type="button"
                                     onClick={() =>
@@ -640,17 +674,16 @@ export const DiaryModule: React.FC<{ initialSubject?: string }> = ({ initialSubj
                                         fileName: att.fileName,
                                       })
                                     }
-                                    className="flex-1 py-1.5 px-2.5 rounded-xl bg-[#8B0000] hover:bg-[#700000] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-xs transition"
+                                    className="px-2.5 py-1.5 rounded-lg bg-[var(--t-primary)] text-white text-xs font-bold hover:opacity-90 transition"
                                   >
-                                    <Maximize2 className="w-3 h-3" />
-                                    <span>Read Full PDF</span>
+                                    View
                                   </button>
                                   <a
                                     href={att.url}
                                     target="_blank"
                                     rel="noreferrer"
                                     download={att.fileName || 'Daily_Work_Planner.pdf'}
-                                    className="p-1.5 rounded-xl border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition"
+                                    className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-200/60 transition"
                                     title="Open / Download"
                                   >
                                     <ExternalLink className="w-3.5 h-3.5" />
@@ -664,13 +697,13 @@ export const DiaryModule: React.FC<{ initialSubject?: string }> = ({ initialSubj
                           return (
                             <div
                               key={att.id}
-                              className="group relative rounded-2xl border border-slate-200 overflow-hidden bg-slate-900 shadow-2xs cursor-pointer"
+                              className="group relative rounded-xl border border-slate-200 overflow-hidden bg-slate-900 cursor-pointer"
                               onClick={() => setActiveImageModal({ url: att.url, caption: att.caption })}
                             >
                               <img
                                 src={att.url}
                                 alt={att.caption}
-                                className="w-full h-44 object-cover group-hover:scale-105 transition duration-300 opacity-90 group-hover:opacity-100"
+                                className="w-full h-36 object-cover group-hover:scale-105 transition duration-300 opacity-95 group-hover:opacity-100"
                                 referrerPolicy="no-referrer"
                               />
                               <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/25 to-transparent flex flex-col justify-end p-3 text-white">
@@ -689,35 +722,29 @@ export const DiaryModule: React.FC<{ initialSubject?: string }> = ({ initialSubj
                     </div>
                   )}
 
-                  {/* Two Column Grid: Classwork & Homework */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {/* Classwork Block */}
-                    <div className="bg-[#F8F9FE] rounded-2xl p-4 border border-slate-200/80">
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="text-xs font-extrabold uppercase tracking-wider text-slate-700 flex items-center gap-1.5 font-['Outfit',sans-serif]">
-                          <span className="w-2.5 h-2.5 rounded-full bg-[#8B0000]" />
-                          Classwork (Aaj Class Ka Kaam)
-                        </span>
-                      </div>
-                      <p className="text-xs sm:text-sm text-slate-800 leading-relaxed whitespace-pre-line font-medium">
+                  {/* Two Column Clean Layout: Classwork & Homework without nested boxes */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+                    <div className="border-l-2 border-[var(--t-primary)] pl-3">
+                      <span className="text-xs font-bold uppercase tracking-wider text-slate-600 block mb-1">
+                        Classwork
+                      </span>
+                      <p className="text-xs sm:text-sm text-slate-800 leading-relaxed whitespace-pre-line">
                         {entry.classwork}
                       </p>
                     </div>
 
-                    {/* Homework Block */}
-                    <div className="bg-amber-50/60 rounded-2xl p-4 border border-amber-200/80">
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="text-xs font-extrabold uppercase tracking-wider text-amber-900 flex items-center gap-1.5 font-['Outfit',sans-serif]">
-                          <span className="w-2.5 h-2.5 rounded-full bg-amber-500" />
-                          Homework (Ghar Ka Kaam)
+                    <div className="border-l-2 border-amber-500 pl-3">
+                      <div className="flex items-center justify-between gap-2 mb-1">
+                        <span className="text-xs font-bold uppercase tracking-wider text-amber-800">
+                          Homework
                         </span>
                         {entry.due_date && (
-                          <span className="text-xs font-bold px-2.5 py-0.5 rounded-lg bg-amber-200/80 text-amber-950 flex items-center gap-1">
-                            <Clock className="w-3 h-3" /> Due: {formatDate(entry.due_date)}
+                          <span className="text-xs font-semibold text-amber-800 flex items-center gap-1">
+                            <Clock className="w-3 h-3" /> Due {formatDate(entry.due_date)}
                           </span>
                         )}
                       </div>
-                      <p className="text-xs sm:text-sm text-amber-950 leading-relaxed whitespace-pre-line font-medium">
+                      <p className="text-xs sm:text-sm text-slate-800 leading-relaxed whitespace-pre-line">
                         {entry.homework}
                       </p>
                     </div>
@@ -1077,15 +1104,27 @@ export const DiaryModule: React.FC<{ initialSubject?: string }> = ({ initialSubj
                 </div>
               </div>
 
+              {submitError && (
+                <div
+                  role="alert"
+                  className="rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-800 flex items-start gap-2"
+                >
+                  <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                  <span>{submitError}</span>
+                </div>
+              )}
+
               {/* Form Action Controls */}
               <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
                 <button
                   type="button"
+                  disabled={isSubmitting}
                   onClick={() => {
                     setIsComposeOpen(false);
                     setIsCameraActive(false);
+                    setSubmitError('');
                   }}
-                  className="px-4 py-2.5 rounded-xl font-bold text-slate-600 hover:bg-slate-100 transition"
+                  className="px-4 py-2.5 rounded-xl font-bold text-slate-600 hover:bg-slate-100 transition disabled:opacity-50"
                 >
                   Cancel
                 </button>
@@ -1151,12 +1190,20 @@ export const DiaryModule: React.FC<{ initialSubject?: string }> = ({ initialSubj
             </div>
 
             {/* Embedded PDF Viewer */}
-            <div className="flex-1 bg-slate-100 p-2 min-h-[60vh] max-h-[75vh] overflow-hidden">
-              <iframe
-                src={activePdfModal.url}
-                className="w-full h-full rounded-2xl border border-slate-300 bg-white shadow-inner"
-                title={activePdfModal.title}
-              />
+            <div className="flex-1 bg-slate-100 p-2 min-h-[60vh] max-h-[75vh] overflow-hidden flex items-center justify-center">
+              {pdfLoadError ? (
+                <div className="max-w-md rounded-2xl border border-rose-200 bg-white p-6 text-center space-y-2 shadow-xs">
+                  <AlertCircle className="w-8 h-8 text-rose-600 mx-auto" />
+                  <h5 className="font-bold text-slate-900 text-sm">File Unavailable</h5>
+                  <p className="text-xs text-slate-600 leading-relaxed">{pdfLoadError}</p>
+                </div>
+              ) : (
+                <iframe
+                  src={activePdfModal.url}
+                  className="w-full h-full rounded-2xl border border-slate-300 bg-white shadow-inner"
+                  title={activePdfModal.title}
+                />
+              )}
             </div>
 
             {/* PDF Modal Footer */}
