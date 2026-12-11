@@ -83,6 +83,7 @@ export const NotificationDispatcher: React.FC<NotificationDispatcherProps> = ({ 
   const [showQrModal, setShowQrModal] = useState(false);
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [showGatewayConfig, setShowGatewayConfig] = useState(false);
+  const [showMessageOptions, setShowMessageOptions] = useState(false);
 
   // Android SMS Gateway direct config
   const [androidSmsUrl, setAndroidSmsUrl] = useState(() => {
@@ -456,36 +457,24 @@ export const NotificationDispatcher: React.FC<NotificationDispatcherProps> = ({ 
   const uniqueClasses = Array.from(new Set(students.map((s) => s.class_id))).sort();
 
   return (
-    <div className="space-y-6">
-      {/* 1. Header & Live Gateway Status */}
-      <div className="bg-white rounded-3xl border border-[#EDE7C7] p-5 sm:p-6 shadow-xs">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="flex items-start gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-md">
-              <MessageSquare className="w-6 h-6" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-xl font-bold text-[#200E01] font-['Cinzel',serif]">
-                  WhatsApp &amp; SMS Broadcast Desk
-                </h2>
-                <span className="px-2.5 py-0.5 rounded-full text-xs font-black uppercase tracking-wider bg-emerald-100 text-emerald-900 border border-emerald-300">
-                  Zero Cost
-                </span>
-              </div>
-              <p className="text-xs text-[#5B0202]/70 mt-1 max-w-2xl">
-                Send fee vouchers, attendance alerts, and exam datesheets directly to parents' WhatsApp &amp; SMS using your
-                own phone and free Node.js WhatsApp Web gateway.
-              </p>
-            </div>
+    <div className="space-y-4">
+      {/* 1. Clean Header */}
+      <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 className="text-base sm:text-lg font-bold text-slate-900">
+              Send WhatsApp &amp; SMS
+            </h2>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Pick parents, choose a message, and send directly on WhatsApp or via bulk broadcast.
+            </p>
           </div>
 
-          {/* Connection Status Badges */}
           <div className="flex flex-wrap items-center gap-2">
             {gatewayStatus.connected ? (
-              <div className="flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-bold">
-                <Wifi className="w-4 h-4 text-emerald-600 animate-pulse" />
-                <span>WhatsApp: {gatewayStatus.clientInfo?.pushname || 'Connected'}</span>
+              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">
+                <Wifi className="w-3.5 h-3.5 text-emerald-600" />
+                <span>Linked: {gatewayStatus.clientInfo?.pushname || 'Connected'}</span>
               </div>
             ) : (
               <button
@@ -493,79 +482,79 @@ export const NotificationDispatcher: React.FC<NotificationDispatcherProps> = ({ 
                   checkGatewayHealth(true);
                   setShowQrModal(true);
                 }}
-                className="flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-amber-50 border border-amber-300 text-amber-900 text-xs font-bold hover:bg-amber-100 transition shadow-2xs"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold hover:bg-emerald-100 transition"
               >
-                <QrCode className="w-4 h-4 text-amber-700" />
-                <span>Link WhatsApp (Scan QR)</span>
+                <QrCode className="w-3.5 h-3.5" />
+                <span>Link WhatsApp</span>
               </button>
             )}
 
             <button
               onClick={() => setShowGatewayConfig(!showGatewayConfig)}
-              className="flex items-center gap-1.5 px-3.5 py-2 rounded-2xl border border-slate-200 bg-slate-50 text-slate-700 text-xs font-bold hover:bg-slate-100 transition"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 text-slate-600 text-xs font-semibold hover:bg-slate-50 transition"
             >
-              <Sliders className="w-4 h-4 text-slate-600" />
-              <span>Gateway Config</span>
+              <Sliders className="w-3.5 h-3.5" />
+              <span>Advanced</span>
             </button>
           </div>
         </div>
 
-        {/* Gateway Config Drawer */}
+        {/* Gateway Config Drawer (hidden by default) */}
         {showGatewayConfig && (
-          <div className="mt-4 pt-4 border-t border-[#EDE7C7] space-y-4 animate-in fade-in">
-            <h3 className="text-xs font-black uppercase tracking-wider text-[#5B0202]">
-              Microservice Connection &amp; Android Phone Gateway Settings
-            </h3>
+          <div className="mt-4 pt-4 border-t border-slate-200 space-y-3">
+            <p className="text-xs font-bold text-slate-700">
+              Bulk Server &amp; Android SMS Settings (Optional)
+            </p>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wide text-[#5B0202]/80 mb-1">
-                  Node.js Server URL
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Server URL
                 </label>
                 <input
                   type="text"
                   value={gatewayUrl}
                   onChange={(e) => setGatewayUrl(e.target.value)}
-                  className="w-full text-xs font-mono p-2.5 rounded-xl border border-[#EDE7C7] bg-[#FAF8F2]"
+                  className="w-full text-xs font-mono p-2 rounded-xl border border-slate-200 bg-slate-50"
                   placeholder="http://localhost:5001"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wide text-[#5B0202]/80 mb-1">
-                  Android HTTP Gateway URL (Optional)
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Android SMS URL
                 </label>
                 <input
                   type="text"
                   value={androidSmsUrl}
                   onChange={(e) => setAndroidSmsUrl(e.target.value)}
-                  className="w-full text-xs font-mono p-2.5 rounded-xl border border-[#EDE7C7] bg-[#FAF8F2]"
-                  placeholder="e.g. http://192.168.1.50:8080"
+                  className="w-full text-xs font-mono p-2 rounded-xl border border-slate-200 bg-slate-50"
+                  placeholder="http://192.168.1.50:8080"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wide text-[#5B0202]/80 mb-1">
-                  TextBee Device ID / Key (Optional)
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  TextBee API Key
                 </label>
                 <input
                   type="text"
                   value={textbeeApiKey}
                   onChange={(e) => setTextbeeApiKey(e.target.value)}
-                  className="w-full text-xs font-mono p-2.5 rounded-xl border border-[#EDE7C7] bg-[#FAF8F2]"
-                  placeholder="TextBee API Key"
+                  className="w-full text-xs font-mono p-2 rounded-xl border border-slate-200 bg-slate-50"
+                  placeholder="Optional"
                 />
               </div>
             </div>
             <div className="flex justify-end gap-2">
               <button
                 onClick={() => checkGatewayHealth()}
-                className="px-3 py-1.5 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200"
+                className="px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200"
               >
-                Test Ping
+                Test Connection
               </button>
               <button
                 onClick={handleSaveGatewaySettings}
-                className="px-4 py-1.5 rounded-xl text-xs font-bold text-white bg-[#8B0000] hover:bg-[#700000]"
+                className="px-4 py-1.5 rounded-xl text-xs font-bold text-white bg-[var(--t-primary)] hover:opacity-90"
               >
-                Save Settings
+                Save
               </button>
             </div>
           </div>
@@ -631,51 +620,46 @@ export const NotificationDispatcher: React.FC<NotificationDispatcherProps> = ({ 
         </div>
       )}
 
-      {/* 3. Main Operations Grid (Left: Audience & Template | Right: Preview & Queue Control) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left Column: Target Recipients & Message Composer */}
-        <div className="lg:col-span-7 space-y-5">
-          {/* Audience Filter Bar */}
-          <div className="bg-white rounded-3xl border border-[#EDE7C7] p-5 space-y-4">
+      {/* 3. Main Operations Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        {/* Left Column: Choose Parents & Write Message */}
+        <div className="lg:col-span-7 space-y-4">
+          {/* 1. Choose Parents */}
+          <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-[#200E01] font-['Cinzel',serif] flex items-center gap-2">
-                <Users className="w-4 h-4 text-[#8B0000]" />
-                1. Select Target Parents
-              </h3>
-              <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-xl border border-emerald-200">
-                {selectedStudentIds.size} of {filteredRecipients.length} Selected
+              <h3 className="text-sm font-bold text-slate-900">1. Choose Parents</h3>
+              <span className="text-xs font-bold text-emerald-700">
+                {selectedStudentIds.size} of {filteredRecipients.length} selected
               </span>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
               <button
                 onClick={() => setAudienceFilter('defaulters')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${
+                className={`px-3 py-1.5 rounded-full text-xs font-bold transition ${
                   audienceFilter === 'defaulters'
-                    ? 'bg-[#8B0000] text-white shadow-xs'
+                    ? 'bg-[var(--t-primary)] text-white'
                     : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                 }`}
               >
-                <AlertCircle className="w-3.5 h-3.5" />
-                Fee Defaulters Only
+                Fee Pending Only
               </button>
 
               <button
                 onClick={() => setAudienceFilter('all')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${
+                className={`px-3 py-1.5 rounded-full text-xs font-bold transition ${
                   audienceFilter === 'all'
-                    ? 'bg-[#8B0000] text-white shadow-xs'
+                    ? 'bg-[var(--t-primary)] text-white'
                     : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                 }`}
               >
-                <Users className="w-3.5 h-3.5" />
-                All Enrolled Students
+                All Students
               </button>
 
               <select
                 value={selectedClass}
                 onChange={(e) => setSelectedClass(e.target.value)}
-                className="text-xs font-bold p-1.5 rounded-xl border border-[#EDE7C7] bg-[#FAF8F2] ml-auto"
+                className="text-xs font-semibold px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 ml-auto"
               >
                 <option value="all">All Classes</option>
                 {uniqueClasses.map((c) => (
@@ -686,81 +670,81 @@ export const NotificationDispatcher: React.FC<NotificationDispatcherProps> = ({ 
               </select>
             </div>
 
-            {/* Recipient Quick Checklist */}
-            <div className="max-h-48 overflow-y-auto divide-y divide-[#EDE7C7]/60 border border-[#EDE7C7] rounded-2xl bg-[#FAF8F2]/60">
-              <div className="p-2.5 bg-[#FAF8F2] flex items-center justify-between text-xs font-bold text-[#5B0202]">
-                <button onClick={toggleSelectAll} className="hover:underline flex items-center gap-1">
-                  <span>Toggle Select All ({filteredRecipients.length})</span>
+            {/* Recipient Checklist with 1-click direct WhatsApp */}
+            <div className="max-h-52 overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-xl">
+              <div className="px-3 py-2 bg-slate-50 flex items-center justify-between text-xs font-bold text-slate-600">
+                <button onClick={toggleSelectAll} className="hover:underline">
+                  Select / Unselect All ({filteredRecipients.length})
                 </button>
-                <span>Status &amp; Contact</span>
+                <span>Direct Send</span>
               </div>
               {filteredRecipients.map((item) => {
                 const isSelected = selectedStudentIds.has(item.student.id);
+                const cleanPhone = (item.phone || '').replace(/[^0-9]/g, '');
+                const directText = renderMessage(messageTemplate, item.student, item.fee);
                 return (
                   <div
                     key={item.student.id}
                     onClick={() => toggleStudent(item.student.id)}
-                    className="p-2.5 flex items-center justify-between text-xs hover:bg-white cursor-pointer transition"
+                    className="px-3 py-2.5 flex items-center justify-between gap-2 text-xs hover:bg-slate-50 cursor-pointer"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <input
                         type="checkbox"
                         checked={isSelected}
                         onChange={() => {}}
-                        className="rounded text-[#8B0000] focus:ring-[#8B0000]"
+                        className="rounded accent-[var(--t-primary)]"
                       />
-                      <div className="truncate">
-                        <span className="font-bold text-[#200E01]">{item.student.name}</span>
-                        <span className="text-xs text-[#5B0202]/60 ml-1.5">
-                          ({item.student.parent_name || 'Guardian'})
-                        </span>
+                      <div className="min-w-0">
+                        <p className="font-bold text-slate-900 truncate">{item.student.name}</p>
+                        <p className="text-[11px] text-slate-500 truncate">
+                          {item.student.parent_name || 'Parent'} · {item.phone}
+                          {item.isDefaulter ? ` · Fee Due: Rs. ${item.fee?.amount.toLocaleString()}` : ''}
+                        </p>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      {item.isDefaulter && (
-                        <span className="px-2 py-0.5 rounded-md text-xs font-bold bg-rose-100 text-rose-700">
-                          Fee Due: PKR {item.fee?.amount.toLocaleString()}
-                        </span>
-                      )}
-                      <span className="font-mono text-xs text-slate-500">{item.phone}</span>
-                    </div>
+                    {cleanPhone && (
+                      <a
+                        href={`https://wa.me/${cleanPhone}?text=${encodeURIComponent(directText)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={(e) => e.stopPropagation()}
+                        className="shrink-0 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold hover:bg-emerald-100"
+                      >
+                        WhatsApp
+                      </a>
+                    )}
                   </div>
                 );
               })}
             </div>
           </div>
 
-          {/* Message Composer & Template Selector */}
-          <div className="bg-white rounded-3xl border border-[#EDE7C7] p-5 space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-[#200E01] font-['Cinzel',serif] flex items-center gap-2">
-                <FileText className="w-4 h-4 text-[#8B0000]" />
-                2. Message Composer &amp; Templates
-              </h3>
-              {/* Channel Selector */}
+          {/* 2. Write Message */}
+          <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-sm font-bold text-slate-900">2. Write Message</h3>
               <div className="inline-flex rounded-xl p-0.5 bg-slate-100 text-xs font-bold">
                 <button
                   onClick={() => setChannel('whatsapp')}
-                  className={`px-3 py-1 rounded-lg transition flex items-center gap-1 ${
-                    channel === 'whatsapp' ? 'bg-emerald-600 text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                  className={`px-2.5 py-1 rounded-lg transition ${
+                    channel === 'whatsapp' ? 'bg-emerald-600 text-white' : 'text-slate-600'
                   }`}
                 >
-                  <MessageSquare className="w-3.5 h-3.5" />
                   WhatsApp
                 </button>
                 <button
                   onClick={() => setChannel('sms')}
-                  className={`px-3 py-1 rounded-lg transition flex items-center gap-1 ${
-                    channel === 'sms' ? 'bg-[#8B0000] text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                  className={`px-2.5 py-1 rounded-lg transition ${
+                    channel === 'sms' ? 'bg-[var(--t-primary)] text-white' : 'text-slate-600'
                   }`}
                 >
-                  <Smartphone className="w-3.5 h-3.5" />
-                  Android SMS
+                  SMS
                 </button>
                 <button
                   onClick={() => setChannel('both')}
-                  className={`px-3 py-1 rounded-lg transition flex items-center gap-1 ${
-                    channel === 'both' ? 'bg-slate-900 text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                  className={`px-2.5 py-1 rounded-lg transition ${
+                    channel === 'both' ? 'bg-slate-900 text-white' : 'text-slate-600'
                   }`}
                 >
                   Both
@@ -768,114 +752,106 @@ export const NotificationDispatcher: React.FC<NotificationDispatcherProps> = ({ 
               </div>
             </div>
 
-            {/* Template Selector Pills */}
             <div className="flex flex-wrap gap-1.5">
               {DEFAULT_TEMPLATES.map((tmpl) => (
                 <button
                   key={tmpl.id}
                   onClick={() => setMessageTemplate(tmpl.text)}
-                  className="px-2.5 py-1 rounded-lg text-xs font-bold bg-[#FAF8F2] border border-[#EDE7C7] text-[#5B0202] hover:bg-[#8B0000]/10 transition"
+                  className="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition"
                 >
                   {tmpl.name}
                 </button>
               ))}
             </div>
 
-            {/* Variable Pills */}
-            <div>
-              <div className="text-xs font-bold uppercase tracking-wider text-[#5B0202]/70 mb-1.5">
-                Insert Dynamic Tags (Click to inject):
-              </div>
-              <div className="flex flex-wrap gap-1">
-                {[
-                  { tag: 'parent_name', label: '{parent_name}' },
-                  { tag: 'student_name', label: '{student_name}' },
-                  { tag: 'amount', label: '{amount}' },
-                  { tag: 'due_date', label: '{due_date}' },
-                  { tag: 'roll_number', label: '{roll_number}' },
-                  { tag: 'school_name', label: '{school_name}' },
-                ].map((v) => (
-                  <button
-                    key={v.tag}
-                    onClick={() => insertVariable(v.tag)}
-                    className="px-2 py-0.5 rounded-md text-xs font-mono font-bold bg-amber-50 text-amber-900 border border-amber-200 hover:bg-amber-100"
-                  >
-                    {v.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Textarea */}
             <textarea
-              rows={7}
+              rows={6}
               value={messageTemplate}
               onChange={(e) => setMessageTemplate(e.target.value)}
-              className="w-full text-xs font-sans leading-relaxed p-3.5 rounded-2xl border border-[#EDE7C7] bg-[#FAF8F2] focus:ring-2 focus:ring-[#8B0000] focus:outline-hidden"
-              placeholder="Type your WhatsApp notification message here..."
+              className="w-full text-xs sm:text-sm leading-relaxed p-3 rounded-xl border border-slate-200 bg-slate-50 focus:ring-2 focus:ring-[var(--t-primary)] focus:bg-white focus:outline-hidden"
+              placeholder="Write your message here..."
             />
 
-            {/* Anti-Ban Delay Settings */}
-            <div className="p-3 bg-amber-50/70 border border-amber-200 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-              <div className="flex items-center gap-2 text-amber-950 font-bold">
-                <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0" />
-                <span>Anti-Ban Human Delay Protection:</span>
-              </div>
-              <div className="flex items-center gap-2 text-slate-700 font-bold">
-                <span>Random Delay:</span>
-                <input
-                  type="number"
-                  min={3}
-                  max={15}
-                  value={minDelaySec}
-                  onChange={(e) => setMinDelaySec(Number(e.target.value))}
-                  className="w-12 p-1 text-center bg-white border border-amber-300 rounded-lg"
-                />
-                <span>to</span>
-                <input
-                  type="number"
-                  min={6}
-                  max={30}
-                  value={maxDelaySec}
-                  onChange={(e) => setMaxDelaySec(Number(e.target.value))}
-                  className="w-12 p-1 text-center bg-white border border-amber-300 rounded-lg"
-                />
-                <span>seconds</span>
-              </div>
+            <div className="flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => setShowMessageOptions((v) => !v)}
+                className="text-xs font-semibold text-slate-500 hover:text-slate-800 underline"
+              >
+                {showMessageOptions ? 'Hide tags & delay' : 'Insert student name / delay options'}
+              </button>
             </div>
+
+            {showMessageOptions && (
+              <div className="space-y-2.5 pt-2 border-t border-slate-100 text-xs">
+                <div className="flex flex-wrap gap-1">
+                  {[
+                    { tag: 'parent_name', label: 'Parent Name' },
+                    { tag: 'student_name', label: 'Student Name' },
+                    { tag: 'amount', label: 'Fee Amount' },
+                    { tag: 'due_date', label: 'Due Date' },
+                    { tag: 'school_name', label: 'School Name' },
+                  ].map((v) => (
+                    <button
+                      key={v.tag}
+                      type="button"
+                      onClick={() => insertVariable(v.tag)}
+                      className="px-2 py-1 rounded-lg bg-slate-100 text-slate-700 font-semibold hover:bg-slate-200"
+                    >
+                      + {v.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="flex items-center gap-2 text-slate-600">
+                  <span>Delay between messages:</span>
+                  <input
+                    type="number"
+                    min={3}
+                    max={15}
+                    value={minDelaySec}
+                    onChange={(e) => setMinDelaySec(Number(e.target.value))}
+                    className="w-12 p-1 text-center bg-slate-50 border border-slate-200 rounded-lg"
+                  />
+                  <span>to</span>
+                  <input
+                    type="number"
+                    min={6}
+                    max={30}
+                    value={maxDelaySec}
+                    onChange={(e) => setMaxDelaySec(Number(e.target.value))}
+                    className="w-12 p-1 text-center bg-slate-50 border border-slate-200 rounded-lg"
+                  />
+                  <span>sec</span>
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
-        {/* Right Column: Live Message Preview & Queue Controller */}
-        <div className="lg:col-span-5 space-y-5">
-          {/* Live Mobile WhatsApp Preview Card */}
-          <div className="bg-white rounded-3xl border border-[#EDE7C7] p-5 space-y-3">
+        {/* Right Column: Preview & Send */}
+        <div className="lg:col-span-5 space-y-4">
+          <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-[#200E01] font-['Cinzel',serif] flex items-center gap-2">
-                <Smartphone className="w-4 h-4 text-[#8B0000]" />
-                Live Parent View Preview
-              </h3>
-              <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                Target: {previewRecipient?.phone || 'No recipient'}
+              <h3 className="text-sm font-bold text-slate-900">3. Preview &amp; Send</h3>
+              <span className="text-xs text-slate-500">
+                {previewRecipient?.phone || 'Select a parent'}
               </span>
             </div>
 
             {/* Mock WhatsApp Bubble */}
-            <div className="p-4 rounded-2xl bg-[#EFEAE2] border border-[#D1D7DB] min-h-[160px] flex flex-col justify-between shadow-inner">
-              <div className="bg-white p-3 rounded-2xl rounded-tl-xs shadow-xs max-w-[95%] space-y-1">
-                <div className="text-xs font-black uppercase tracking-wider text-emerald-800">
+            <div className="p-3.5 rounded-xl bg-[#EFEAE2] border border-slate-200 min-h-[140px] flex flex-col justify-between">
+              <div className="bg-white p-3 rounded-xl rounded-tl-xs shadow-2xs max-w-[95%] space-y-1">
+                <div className="text-[11px] font-bold text-emerald-800">
                   {currentSchool?.name || 'School Office'}
                 </div>
-                <div className="text-xs text-slate-800 whitespace-pre-wrap font-sans leading-relaxed">
+                <div className="text-xs text-slate-800 whitespace-pre-wrap leading-relaxed">
                   {previewRecipient?.renderedText || 'Select a student to preview message.'}
                 </div>
-                <div className="text-xs text-right text-slate-400 font-mono flex items-center justify-end gap-1">
+                <div className="text-[11px] text-right text-slate-400 flex items-center justify-end gap-1">
                   <span>10:45 AM</span>
                   <Check className="w-3 h-3 text-emerald-600" />
                 </div>
-              </div>
-              <div className="text-xs text-slate-500 text-center italic mt-2">
-                Simulated {channel === 'whatsapp' ? 'WhatsApp' : channel === 'sms' ? 'SMS' : 'Dual'} message
               </div>
             </div>
 
