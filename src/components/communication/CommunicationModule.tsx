@@ -31,6 +31,7 @@ import {
   Phone,
   RefreshCw,
   ExternalLink,
+  Info,
 } from 'lucide-react';
 import { useSchoolData } from '../../hooks/useSchoolData';
 import { Notice, CommunicationQuery, TicketPriority, TicketCategory, TicketStatus } from '../../types';
@@ -298,71 +299,72 @@ export const CommunicationModule: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-        {isParent && (
-          <button
-            onClick={handleOpenParentModal}
-            className="min-h-11 px-4 py-2.5 rounded-lg text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-md flex items-center gap-2 transition cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Message a teacher</span>
-          </button>
-        )}
-
-        {isTeacherOrAdmin && (
-          <button
-            onClick={handleOpenTeacherModal}
-            className="min-h-11 px-4 py-2.5 rounded-lg text-sm font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-md flex items-center gap-2 transition cursor-pointer"
-          >
-            <AlertCircle className="w-4 h-4" />
-            <span>Contact a parent</span>
-          </button>
-        )}
-      </div>
-
-      {/* 2. Top Navigation Tabs */}
-      <div className="bg-white p-4 sm:p-5 rounded-[var(--t-radius-card,1.5rem)] border border-[var(--t-sand)] shadow-xs flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-2xl flex items-center justify-center text-[var(--t-on-primary,#fff)] font-black shadow-xs bg-[var(--t-primary)] border border-[var(--t-accent)]/40">
-            {subModule === 'tickets' ? (
-              <Ticket className="w-5 h-5 text-[var(--t-accent)]" />
-            ) : subModule === 'notices' ? (
-              <Megaphone className="w-5 h-5 text-[var(--t-accent)]" />
-            ) : subModule === 'automation' ? (
-              <Zap className="w-5 h-5 text-amber-300" />
-            ) : (
-              <Smartphone className="w-5 h-5 text-emerald-400" />
-            )}
+    <div className="space-y-4">
+      {/* 1. Clean Header & Navigation Tabs */}
+      <div className="bg-white p-4 sm:p-5 rounded-[var(--t-radius-card,1.25rem)] border border-[var(--t-sand)] shadow-xs space-y-3.5">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl flex items-center justify-center text-white bg-[var(--t-primary)] shrink-0">
+              {subModule === 'tickets' ? (
+                <MessageSquare className="w-5 h-5 text-[var(--t-accent)]" />
+              ) : subModule === 'notices' ? (
+                <Megaphone className="w-5 h-5 text-[var(--t-accent)]" />
+              ) : subModule === 'automation' ? (
+                <Zap className="w-5 h-5 text-amber-300" />
+              ) : (
+                <Smartphone className="w-5 h-5 text-emerald-300" />
+              )}
+            </div>
+            <div>
+              <h3 className="text-base sm:text-lg font-bold text-[var(--t-ink)] leading-tight">
+                {subModule === 'tickets' && 'Messages'}
+                {subModule === 'notices' && 'School Notices'}
+                {subModule === 'automation' && 'Holidays & Fee Reminders'}
+                {subModule === 'broadcast' && 'WhatsApp & SMS'}
+              </h3>
+              <p className="text-xs text-slate-500">
+                {subModule === 'tickets' && 'Direct conversations between parents, teachers, and school office.'}
+                {subModule === 'notices' && 'School announcements and circulars for parents and staff.'}
+                {subModule === 'automation' && 'Scheduled holiday alerts and fee reminders.'}
+                {subModule === 'broadcast' && 'Send WhatsApp & SMS updates to parents.'}
+              </p>
+            </div>
           </div>
-          <div>
-            <h3 className="text-lg font-bold text-[var(--t-ink)] flex items-center gap-2 font-[family-name:var(--t-font-display)] leading-tight">
-              {subModule === 'tickets' && 'Conversations'}
-              {subModule === 'notices' && 'School notices'}
-              {subModule === 'automation' && 'Annual Holiday & Fee Automation Calendar'}
-              {subModule === 'broadcast' && 'WhatsApp & Android SMS Gateway'}
-            </h3>
-            <p className="text-xs text-[var(--t-ink)]/70 font-medium">
-              {subModule === 'tickets' && 'Collaborative ticketing with instant teacher and admin oversight.'}
-              {subModule === 'notices' && 'Zero-paper verified administrative broadcasts.'}
-              {subModule === 'automation' && 'Pre-scheduled gazette breaks and 4-stage tuition reminders.'}
-              {subModule === 'broadcast' && 'Direct phone dispatch with anti-ban delay queues.'}
-            </p>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {isParent && (
+              <button
+                onClick={handleOpenParentModal}
+                className="px-3.5 py-2 rounded-xl text-xs font-bold bg-[var(--t-primary)] hover:opacity-90 text-white shadow-xs flex items-center gap-1.5 transition cursor-pointer"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Message a teacher</span>
+              </button>
+            )}
+            {isTeacherOrAdmin && subModule === 'tickets' && (
+              <button
+                onClick={handleOpenTeacherModal}
+                className="px-3.5 py-2 rounded-xl text-xs font-bold bg-[var(--t-primary)] hover:opacity-90 text-white shadow-xs flex items-center gap-1.5 transition cursor-pointer"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Message a parent</span>
+              </button>
+            )}
           </div>
         </div>
 
         {/* Tab Buttons */}
-        <div data-tour="communication-tabs" className="flex flex-wrap items-center p-1 bg-slate-100/90 rounded-xl border border-slate-200/80 text-xs font-bold">
+        <div data-tour="communication-tabs" className="flex flex-wrap items-center gap-1.5 p-1 bg-[var(--t-bg)] rounded-xl border border-[var(--t-sand)] text-xs font-bold w-full sm:w-fit">
           <button
             onClick={() => setSubModule('tickets')}
-            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg transition cursor-pointer font-extrabold ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition cursor-pointer ${
               subModule === 'tickets'
-                ? 'bg-white text-[var(--t-primary)] shadow-xs'
+                ? 'bg-white text-[var(--t-primary)] shadow-xs font-extrabold'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            <Ticket className="w-4 h-4 text-[var(--t-primary)]" />
-            <span>Conversations ({ticketKpis.open})</span>
+            <MessageSquare className="w-3.5 h-3.5 text-[var(--t-primary)]" />
+            <span>Messages ({ticketKpis.open})</span>
             {ticketKpis.urgent > 0 && (
               <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
             )}
@@ -370,39 +372,39 @@ export const CommunicationModule: React.FC = () => {
 
           <button
             onClick={() => setSubModule('notices')}
-            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg transition cursor-pointer font-extrabold ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition cursor-pointer ${
               subModule === 'notices'
-                ? 'bg-white text-[var(--t-primary)] shadow-xs'
+                ? 'bg-white text-[var(--t-primary)] shadow-xs font-extrabold'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            <Megaphone className="w-4 h-4 text-[var(--t-primary)]" />
-            <span>School notices ({notices.length})</span>
+            <Megaphone className="w-3.5 h-3.5 text-[var(--t-primary)]" />
+            <span>Notices ({notices.length})</span>
           </button>
 
           {isTeacherOrAdmin && (
             <>
               <button
                 onClick={() => setSubModule('automation')}
-                className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg transition cursor-pointer font-extrabold ${
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition cursor-pointer ${
                   subModule === 'automation'
-                    ? 'bg-[var(--t-primary)] text-white shadow-xs'
+                    ? 'bg-[var(--t-primary)] text-white shadow-xs font-extrabold'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                <Zap className="w-4 h-4 text-amber-400" />
-                <span>Holidays &amp; Fee Automation</span>
+                <Zap className="w-3.5 h-3.5 text-amber-400" />
+                <span>Holidays &amp; Fees</span>
               </button>
 
               <button
                 onClick={() => setSubModule('broadcast')}
-                className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl transition cursor-pointer font-extrabold ${
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition cursor-pointer ${
                   subModule === 'broadcast'
-                    ? 'bg-emerald-600 text-white shadow-xs'
+                    ? 'bg-emerald-600 text-white shadow-xs font-extrabold'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                <Smartphone className="w-4 h-4" />
+                <Smartphone className="w-3.5 h-3.5" />
                 <span>WhatsApp &amp; SMS</span>
               </button>
             </>
@@ -410,70 +412,19 @@ export const CommunicationModule: React.FC = () => {
         </div>
       </div>
 
-      {/* 3. COMPLAINTS & TICKETS DESK VIEW */}
+      {/* 3. CONVERSATIONS VIEW */}
       {subModule === 'tickets' && (
-        <div className="space-y-4">
-          {/* Dual Notification & Oversight Alert Bar */}
-          <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200/90 text-amber-950 text-xs flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-2xs">
-            <div className="flex items-start gap-3">
-              <span className="p-2 rounded-xl bg-amber-500 text-slate-950 font-bold shrink-0 mt-0.5">
-                <Bell className="w-4 h-4" />
-              </span>
-              <div>
-                <span className="font-extrabold block text-amber-900 text-xs uppercase tracking-wide">
-                  Dual Teacher &amp; Admin Notification Active
-                </span>
-                <p className="text-xs text-amber-800 leading-relaxed font-medium mt-0.5">
-                  Whenever a parent raises a complaint or a teacher reports a student, <strong className="font-bold">both the assigned faculty teacher and School Administration receive instant notification</strong>. Both parties are authorized to investigate and reply collaboratively in the thread below.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2 shrink-0 self-end md:self-center">
-              {ticketKpis.urgent > 0 && (
-                <span className="px-2.5 py-1 rounded-lg bg-rose-600 text-white font-black text-xs flex items-center gap-1 animate-pulse">
-                  <AlertTriangle className="w-3.5 h-3.5" />
-                  <span>{ticketKpis.urgent} Urgent Action Needed</span>
-                </span>
-              )}
-              <span className="px-2.5 py-1 rounded-lg bg-white border border-amber-300 text-amber-900 font-bold text-xs">
-                {ticketKpis.open} Open • {ticketKpis.total} Total Tickets
-              </span>
-            </div>
-          </div>
-
-          {/* Ticket Filter Pills & Search */}
-          <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-xs text-slate-500 font-bold flex items-center gap-1 mr-1">
-                <Filter className="w-3.5 h-3.5" /> Filter:
-              </span>
-
-              {/* Role Filter */}
-              {(['all', 'parent', 'teacher'] as const).map((r) => (
-                <button
-                  key={r}
-                  onClick={() => setTicketFilterRole(r)}
-                  className={`px-3 py-1 rounded-xl font-bold transition cursor-pointer ${
-                    ticketFilterRole === r
-                      ? 'bg-slate-900 text-white shadow-2xs'
-                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                  }`}
-                >
-                  {r === 'all' ? 'All Roles' : r === 'parent' ? 'From Parents' : 'From Teachers'}
-                </button>
-              ))}
-
-              <span className="text-slate-300 mx-1">|</span>
-
-              {/* Status Filter */}
+        <div className="space-y-3.5">
+          {/* Clean Filter & Search Bar + Hover Info */}
+          <div className="bg-white p-3.5 rounded-2xl border border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-xs">
+            <div className="flex flex-wrap items-center gap-2">
               {(['all', 'open', 'in_progress', 'resolved'] as const).map((s) => (
                 <button
                   key={s}
                   onClick={() => setTicketFilterStatus(s)}
-                  className={`px-2.5 py-1 rounded-xl font-bold transition cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-full font-bold transition cursor-pointer ${
                     ticketFilterStatus === s
-                      ? 'bg-indigo-600 text-white shadow-2xs'
+                      ? 'bg-[var(--t-primary)] text-white shadow-2xs'
                       : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                   }`}
                 >
@@ -485,62 +436,83 @@ export const CommunicationModule: React.FC = () => {
                 </button>
               ))}
 
-              <span className="text-slate-300 mx-1">|</span>
+              <select
+                aria-label="Filter by sender"
+                value={ticketFilterRole}
+                onChange={(e) => setTicketFilterRole(e.target.value as typeof ticketFilterRole)}
+                className="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 font-semibold text-slate-700"
+              >
+                <option value="all">All senders</option>
+                <option value="parent">From Parents</option>
+                <option value="teacher">From Teachers</option>
+              </select>
 
-              {/* Priority Filter */}
-              {(['all', 'urgent', 'critical'] as const).map((p) => (
-                <button
-                  key={p}
-                  onClick={() => setTicketFilterPriority(p)}
-                  className={`px-2.5 py-1 rounded-xl font-bold transition cursor-pointer ${
-                    ticketFilterPriority === p
-                      ? 'bg-rose-600 text-white shadow-2xs'
-                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                  }`}
+              <select
+                aria-label="Filter by priority"
+                value={ticketFilterPriority}
+                onChange={(e) => setTicketFilterPriority(e.target.value as typeof ticketFilterPriority)}
+                className="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 font-semibold text-slate-700"
+              >
+                <option value="all">All priorities</option>
+                <option value="urgent">Urgent</option>
+                <option value="critical">Critical</option>
+              </select>
+
+              <div className="relative group">
+                <span className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 font-semibold cursor-help">
+                  <Info className="w-3.5 h-3.5 text-amber-600" />
+                  <span>{ticketKpis.open} Open</span>
+                  {ticketKpis.urgent > 0 && (
+                    <span className="text-rose-700 font-bold">· {ticketKpis.urgent} Urgent</span>
+                  )}
+                </span>
+                <div
+                  role="tooltip"
+                  className="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-0 top-full mt-2 w-64 z-30 rounded-xl bg-slate-900 text-white text-xs font-normal p-3 shadow-lg leading-relaxed"
                 >
-                  {p === 'all' ? 'All Priorities' : p.charAt(0).toUpperCase() + p.slice(1)}
-                </button>
-              ))}
+                  Both the assigned teacher and school administration are notified on every conversation so replies are handled quickly.
+                </div>
+              </div>
             </div>
 
             {/* Search Input */}
-            <div className="relative min-w-[200px] sm:min-w-[260px]">
+            <div className="relative min-w-[200px] sm:min-w-[240px]">
               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={ticketSearch}
                 onChange={(e) => setTicketSearch(e.target.value)}
-                placeholder="Search ticket #, student, subject..."
-                className="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-amber-500 focus:bg-white"
+                placeholder="Search student, topic..."
+                className="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-[var(--t-primary)] focus:bg-white"
               />
             </div>
           </div>
 
           {/* Main 2-Column Split Desk */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-xs min-h-[580px]">
-            {/* Left Ticket Feed (4 cols) */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs min-h-[540px]">
+            {/* Left Message List */}
             <div className="lg:col-span-5 border-r border-slate-200 flex flex-col bg-slate-50/50">
-              <div className="p-3.5 sm:p-4 border-b border-slate-200 bg-white flex items-center justify-between">
-                <span className="font-extrabold text-xs uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
-                  <Ticket className="w-4 h-4 text-amber-600" />
-                  <span>Complaints Roster ({filteredTickets.length})</span>
+              <div className="p-3.5 border-b border-slate-200 bg-white flex items-center justify-between">
+                <span className="font-bold text-xs uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+                  <MessageSquare className="w-4 h-4 text-[var(--t-primary)]" />
+                  <span>Inbox ({filteredTickets.length})</span>
                 </span>
 
                 <div className="flex items-center gap-1.5">
                   {isParent && (
                     <button
                       onClick={handleOpenParentModal}
-                      className="text-xs text-emerald-700 font-extrabold bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 px-2.5 py-1 rounded-lg flex items-center gap-1 transition cursor-pointer"
+                      className="text-xs text-[var(--t-primary)] font-bold bg-[var(--t-bg)] hover:bg-[var(--t-sand)]/60 border border-[var(--t-sand)] px-2.5 py-1 rounded-lg flex items-center gap-1 transition cursor-pointer"
                     >
-                      <Plus className="w-3 h-3" /> Raise Complaint
+                      <Plus className="w-3 h-3" /> New Message
                     </button>
                   )}
                   {isTeacherOrAdmin && (
                     <button
                       onClick={handleOpenTeacherModal}
-                      className="text-xs text-amber-800 font-extrabold bg-amber-50 hover:bg-amber-100 border border-amber-300 px-2.5 py-1 rounded-lg flex items-center gap-1 transition cursor-pointer"
+                      className="text-xs text-[var(--t-primary)] font-bold bg-[var(--t-bg)] hover:bg-[var(--t-sand)]/60 border border-[var(--t-sand)] px-2.5 py-1 rounded-lg flex items-center gap-1 transition cursor-pointer"
                     >
-                      <Plus className="w-3 h-3" /> Report Student
+                      <Plus className="w-3 h-3" /> New Message
                     </button>
                   )}
                 </div>
@@ -549,9 +521,10 @@ export const CommunicationModule: React.FC = () => {
               {/* Ticket Cards List */}
               <div className="flex-1 overflow-y-auto divide-y divide-slate-100 max-h-[620px]">
                 {filteredTickets.length === 0 ? (
-                  <div className="p-8 text-center text-xs text-slate-400">
-                    <Ticket className="w-8 h-8 mx-auto mb-2 opacity-30" />
-                    <p className="font-bold">No complaints or tickets matching this filter.</p>
+                  <div className="p-8 text-center text-xs text-slate-500">
+                    <MessageSquare className="w-8 h-8 mx-auto mb-2 opacity-30" />
+                    <p className="font-bold text-slate-700">No messages yet</p>
+                    <p className="mt-1 text-slate-400">Tap &quot;New Message&quot; above to start a conversation.</p>
                   </div>
                 ) : (
                   filteredTickets.map((t) => {
