@@ -531,72 +531,46 @@ export const CommunicationModule: React.FC = () => {
                     const isSelected = t.id === selectedQuery?.id;
                     const isUrgent = t.priority === 'urgent' || t.priority === 'critical';
                     const lastMsg = t.messages[t.messages.length - 1];
+                    const statusLabel =
+                      t.status === 'resolved' || t.status === 'closed'
+                        ? 'Done'
+                        : t.status === 'in_progress'
+                          ? 'Active'
+                          : 'Open';
 
                     return (
                       <button
                         key={t.id}
                         onClick={() => setSelectedQueryId(t.id)}
-                        className={`w-full text-left p-3.5 sm:p-4 transition flex flex-col gap-1.5 cursor-pointer ${
+                        className={`w-full text-left px-4 py-3.5 transition flex flex-col gap-1 cursor-pointer ${
                           isSelected
-                            ? 'bg-amber-50/70 border-l-4 border-amber-500 shadow-2xs'
+                            ? 'bg-[var(--t-bg)] border-l-4 border-[var(--t-primary)]'
                             : 'hover:bg-slate-100/70'
                         }`}
                       >
-                        <div className="flex items-center justify-between gap-1">
-                          <span className="text-xs font-mono font-bold text-slate-500">
-                            {t.ticket_number || `TKT-${t.id.slice(-4)}`}
-                          </span>
-
-                          <div className="flex items-center gap-1">
-                            {isUrgent && (
-                              <span
-                                className={`text-xs font-black uppercase px-2 py-0.5 rounded-full ${
-                                  t.priority === 'critical'
-                                    ? 'bg-rose-600 text-white animate-pulse'
-                                    : 'bg-amber-500 text-slate-950 font-black'
-                                }`}
-                              >
-                                {t.priority}
-                              </span>
-                            )}
-
-                            <span
-                              className={`text-xs font-black uppercase px-2 py-0.5 rounded-full ${
-                                t.status === 'resolved'
-                                  ? 'bg-emerald-100 text-emerald-800'
-                                  : t.status === 'in_progress'
-                                  ? 'bg-blue-100 text-blue-800'
-                                  : t.status === 'closed'
-                                  ? 'bg-slate-200 text-slate-700'
-                                  : 'bg-amber-100 text-amber-900'
-                              }`}
-                            >
-                              {t.status.replace('_', ' ')}
-                            </span>
-                          </div>
-                        </div>
-
-                        <h5 className="text-xs font-black text-slate-900 line-clamp-1 leading-snug">
-                          {t.subject}
-                        </h5>
-
-                        <div className="flex items-center justify-between text-xs text-slate-600 font-medium">
-                          <span>
-                            Scholar: <strong className="font-bold text-slate-900">{t.student_name}</strong>
-                          </span>
+                        <div className="flex items-center justify-between gap-2">
+                          <h5 className="text-sm font-bold text-slate-900 line-clamp-1">
+                            {t.subject}
+                          </h5>
                           <span
-                            className={`text-xs px-1.5 py-0.2 rounded font-bold ${
-                              t.raised_by_role === 'teacher'
-                                ? 'bg-amber-100 text-amber-900'
-                                : 'bg-emerald-100 text-emerald-900'
+                            className={`text-[11px] font-bold shrink-0 ${
+                              isUrgent
+                                ? 'text-rose-600'
+                                : statusLabel === 'Done'
+                                  ? 'text-emerald-700'
+                                  : 'text-amber-700'
                             }`}
                           >
-                            {t.raised_by_role === 'teacher' ? 'Faculty Notice' : 'Parent Complaint'}
+                            {isUrgent ? 'Urgent' : statusLabel}
                           </span>
                         </div>
 
-                        <p className="text-xs text-slate-400 line-clamp-1 italic mt-0.5">
-                          "{lastMsg?.text || 'No replies yet'}"
+                        <p className="text-xs font-medium text-slate-600 line-clamp-1">
+                          {t.student_name}
+                        </p>
+
+                        <p className="text-xs text-slate-400 line-clamp-1">
+                          {lastMsg?.text || 'No messages yet'}
                         </p>
                       </button>
                     );
@@ -605,137 +579,83 @@ export const CommunicationModule: React.FC = () => {
               </div>
             </div>
 
-            {/* Right Active Ticket Stream (7 cols) */}
-            <div className="lg:col-span-7 flex flex-col justify-between bg-white min-h-[580px]">
+            {/* Right Active Chat Stream (7 cols) */}
+            <div className="lg:col-span-7 flex flex-col justify-between bg-white min-h-[540px]">
               {selectedQuery ? (
                 <>
-                  {/* Active Ticket Top Bar */}
-                  <div className="p-4 sm:p-5 border-b border-slate-200 bg-slate-50/80 space-y-3">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono text-xs font-black px-2.5 py-0.5 rounded-md bg-slate-200 text-slate-800">
-                          {selectedQuery.ticket_number || `TKT-${selectedQuery.id.slice(-4)}`}
-                        </span>
-                        <h4 className="font-black text-slate-900 text-sm">{selectedQuery.subject}</h4>
-                      </div>
-
-                      {/* Status Selector for Teachers & Management */}
-                      {isTeacherOrAdmin && (
-                        <div className="flex items-center gap-1.5 self-end sm:self-auto">
-                          <label className="text-xs font-bold text-slate-500">Status:</label>
-                          <select
-                            value={selectedQuery.status}
-                            onChange={(e) =>
-                              updateQueryStatus(selectedQuery.id, e.target.value as TicketStatus)
-                            }
-                            className="bg-white border border-slate-300 rounded-lg text-xs font-bold px-2 py-1 text-slate-800 focus:ring-2 focus:ring-amber-500"
-                          >
-                            <option value="open">Open</option>
-                            <option value="in_progress">In Progress</option>
-                            <option value="resolved">Resolved</option>
-                            <option value="closed">Closed</option>
-                          </select>
-                        </div>
-                      )}
+                  {/* Clean 1-Row Chat Header */}
+                  <div className="px-4 py-3.5 sm:px-5 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h4 className="font-bold text-slate-900 text-sm sm:text-base">
+                        {selectedQuery.subject}
+                      </h4>
+                      <p className="text-xs text-slate-600 mt-0.5">
+                        {selectedQuery.student_name} ({selectedQuery.student_class}) · {selectedQuery.parent_name}
+                      </p>
                     </div>
 
-                    {/* Metadata Strip */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-600 bg-white p-3 rounded-xl border border-slate-200">
-                      <div>
-                        <span className="text-slate-400 font-bold">Student:</span>{' '}
-                        <strong className="text-slate-900 font-bold">{selectedQuery.student_name}</strong>{' '}
-                        ({selectedQuery.student_class})
-                      </div>
-                      <div>
-                        <span className="text-slate-400 font-bold">Parent:</span>{' '}
-                        <strong className="text-slate-900 font-bold">{selectedQuery.parent_name}</strong>
-                      </div>
-                      <div>
-                        <span className="text-slate-400 font-bold">Faculty Member:</span>{' '}
-                        <strong className="text-slate-900 font-bold">
-                          {selectedQuery.teacher_name || 'Faculty Incharge'}
-                        </strong>
-                      </div>
-                      <div>
-                        <span className="text-slate-400 font-bold">Category:</span>{' '}
-                        <span className="font-bold uppercase text-xs text-amber-800 bg-amber-50 px-2 py-0.5 rounded">
-                          {selectedQuery.category}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Dual Notification Seal & WhatsApp Quick Connect */}
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                      <div className="inline-flex items-center gap-2 text-xs font-bold text-emerald-800 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                        <span>Teacher Notified • School Administration Oversight Active</span>
-                      </div>
-
+                    <div className="flex items-center gap-2">
                       {selectedQuery.parent_phone && (
                         <a
                           href={`https://wa.me/${selectedQuery.parent_phone.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(
-                            `Regarding Ticket ${selectedQuery.ticket_number || ''} for ${selectedQuery.student_name} (${currentSchool?.name || 'School'}): `
+                            `Regarding ${selectedQuery.student_name} (${currentSchool?.name || 'School'}): `
                           )}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition shadow-2xs"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition"
                         >
-                          <Phone className="w-3 h-3" />
-                          <span>WhatsApp Parent</span>
+                          <Phone className="w-3.5 h-3.5" />
+                          <span>WhatsApp</span>
                         </a>
+                      )}
+
+                      {isTeacherOrAdmin && (
+                        <select
+                          aria-label="Conversation status"
+                          value={selectedQuery.status}
+                          onChange={(e) =>
+                            updateQueryStatus(selectedQuery.id, e.target.value as TicketStatus)
+                          }
+                          className="bg-white border border-slate-300 rounded-xl text-xs font-bold px-2.5 py-1.5 text-slate-800 focus:ring-2 focus:ring-[var(--t-primary)]"
+                        >
+                          <option value="open">Open</option>
+                          <option value="in_progress">In Progress</option>
+                          <option value="resolved">Done</option>
+                          <option value="closed">Closed</option>
+                        </select>
                       )}
                     </div>
                   </div>
 
-                  {/* Message Stream */}
-                  <div className="flex-1 p-4 sm:p-5 overflow-y-auto space-y-4 max-h-[380px]">
+                  {/* Clean Chat Bubbles (No noisy role boxes) */}
+                  <div className="flex-1 p-4 sm:p-5 overflow-y-auto space-y-3.5 max-h-[380px]">
                     {selectedQuery.messages.map((msg) => {
                       const isMe = msg.sender_id === currentUser?.id;
-                      const isMsgAdmin = msg.sender_role === 'admin';
-                      const isMsgTeacher = msg.sender_role === 'teacher';
-                      const isMsgParent = msg.sender_role === 'parent';
+                      const roleText =
+                        msg.sender_role === 'admin'
+                          ? 'Office'
+                          : msg.sender_role === 'teacher'
+                            ? 'Teacher'
+                            : 'Parent';
 
                       return (
                         <div
                           key={msg.id}
                           className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}
                         >
-                          {/* Role Badge and Sender Header */}
-                          <div className="flex items-center gap-1.5 text-xs font-bold text-slate-500 mb-1 px-1">
-                            {isMsgAdmin ? (
-                              <span className="px-2 py-0.5 rounded-md bg-[#8B0000] text-[#EDE7C7] font-black uppercase text-xs border border-[#D4AF37]/50 flex items-center gap-1">
-                                <ShieldCheck className="w-3 h-3 text-[#D4AF37]" />
-                                <span>School Management</span>
-                              </span>
-                            ) : isMsgTeacher ? (
-                              <span className="px-2 py-0.5 rounded-md bg-blue-100 text-blue-900 font-bold uppercase text-xs border border-blue-200 flex items-center gap-1">
-                                <UserCheck className="w-3 h-3 text-blue-700" />
-                                <span>Faculty Teacher</span>
-                              </span>
-                            ) : (
-                              <span className="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-900 font-bold uppercase text-xs border border-emerald-200 flex items-center gap-1">
-                                <Users className="w-3 h-3 text-emerald-700" />
-                                <span>Parent</span>
-                              </span>
-                            )}
-                            <span className="font-bold text-slate-700">{msg.sender_name}</span>
-                            <span>•</span>
-                            <span>
-                              {new Date(msg.sent_at).toLocaleTimeString([], {
-                                hour: '2-digit',
-                                minute: '2-digit',
-                              })}
-                            </span>
-                          </div>
+                          <span className="text-[11px] text-slate-500 mb-1 px-1">
+                            <strong className="font-semibold text-slate-700">{msg.sender_name}</strong> ({roleText}) ·{' '}
+                            {new Date(msg.sent_at).toLocaleTimeString([], {
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })}
+                          </span>
 
-                          {/* Speech Bubble */}
                           <div
-                            className={`max-w-lg p-3.5 rounded-2xl text-xs sm:text-sm leading-relaxed font-medium ${
-                              isMsgAdmin
-                                ? 'bg-amber-50/90 text-amber-950 border-2 border-amber-300 rounded-tl-xs shadow-2xs'
-                                : isMe
-                                ? 'bg-indigo-600 text-white rounded-tr-xs shadow-xs'
-                                : 'bg-slate-100 text-slate-800 rounded-tl-xs border border-slate-200'
+                            className={`max-w-md px-4 py-2.5 rounded-2xl text-xs sm:text-sm leading-relaxed ${
+                              isMe
+                                ? 'bg-[var(--t-primary)] text-white rounded-tr-xs'
+                                : 'bg-slate-100 text-slate-800 rounded-tl-xs'
                             }`}
                           >
                             {msg.text}
@@ -745,23 +665,20 @@ export const CommunicationModule: React.FC = () => {
                     })}
                   </div>
 
-                  {/* Quick Response Chips & Reply Box (Available to Parent, Teacher & Admin) */}
-                  <div className="p-3.5 sm:p-4 border-t border-slate-200 bg-slate-50/80 space-y-2.5">
-                    {/* Quick Response Chips for Teachers/Admins */}
+                  {/* Simple Reply Box */}
+                  <div className="p-3.5 sm:p-4 border-t border-slate-200 bg-slate-50/60 space-y-2">
                     {isTeacherOrAdmin && (
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="text-xs text-slate-400 font-bold">Quick Reply:</span>
                         {[
-                          'Diary & homework verified in 1st period.',
-                          'Parent-teacher meeting scheduled tomorrow at 10 AM.',
-                          'Van contractor cautioned; on time tomorrow.',
-                          'Issue investigated & resolved with class prefect.',
+                          'Homework checked.',
+                          'Please meet teacher tomorrow at 10 AM.',
+                          'Issue resolved.',
                         ].map((chip) => (
                           <button
                             key={chip}
                             type="button"
                             onClick={() => setReplyText(chip)}
-                            className="text-xs bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 font-semibold px-2 py-0.5 rounded-md transition cursor-pointer"
+                            className="text-xs bg-white hover:bg-slate-100 border border-slate-200 text-slate-600 font-medium px-2.5 py-1 rounded-full transition cursor-pointer"
                           >
                             {chip}
                           </button>
@@ -775,19 +692,13 @@ export const CommunicationModule: React.FC = () => {
                         type="text"
                         value={replyText}
                         onChange={(e) => setReplyText(e.target.value)}
-                        placeholder={
-                          isTeacher
-                            ? 'Type teacher response (visible to Parent and School Management)...'
-                            : isAdmin
-                            ? 'Type administrative resolution or incharge directive...'
-                            : 'Type your message for the teacher and management...'
-                        }
-                        className="flex-1 bg-white border border-slate-300 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-medium focus:ring-2 focus:ring-amber-500 focus:outline-hidden"
+                        placeholder="Write a message..."
+                        className="flex-1 bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-[var(--t-primary)] focus:outline-hidden"
                       />
                       <button
                         type="submit"
                         disabled={!replyText.trim()}
-                        className="px-4 py-2 rounded-xl font-bold text-xs text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 transition shadow-xs flex items-center gap-1.5 cursor-pointer"
+                        className="px-4 py-2.5 rounded-xl font-bold text-xs text-white bg-[var(--t-primary)] hover:opacity-90 disabled:opacity-50 transition flex items-center gap-1.5 cursor-pointer"
                       >
                         <Send className="w-3.5 h-3.5" />
                         <span className="hidden sm:inline">Send Reply</span>
