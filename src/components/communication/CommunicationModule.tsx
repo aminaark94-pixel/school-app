@@ -405,128 +405,58 @@ export const CommunicationModule: React.FC = () => {
                 }`}
               >
                 <Smartphone className="w-3.5 h-3.5" />
-                <span>WhatsApp &amp; SMS</span>
+                <span>WhatsApp Alerts</span>
               </button>
             </>
           )}
         </div>
       </div>
 
-      {/* 3. CONVERSATIONS VIEW */}
+      {/* 3. CONVERSATIONS VIEW (Simple Chat List + Thread) */}
       {subModule === 'tickets' && (
-        <div className="space-y-3.5">
-          {/* Clean Filter & Search Bar + Hover Info */}
-          <div className="bg-white p-3.5 rounded-2xl border border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-xs">
-            <div className="flex flex-wrap items-center gap-2">
-              {(['all', 'open', 'in_progress', 'resolved'] as const).map((s) => (
+        <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs grid grid-cols-1 lg:grid-cols-12 min-h-[520px]">
+          {/* Left Chat List */}
+          <div className="lg:col-span-5 border-b lg:border-b-0 lg:border-r border-slate-200 flex flex-col bg-slate-50/40">
+            <div className="p-3.5 border-b border-slate-200 bg-white space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h4 className="font-bold text-sm text-slate-900">
+                    Chats ({filteredTickets.length})
+                  </h4>
+                  <p className="text-[11px] text-slate-500">
+                    Tap any chat to read &amp; reply
+                  </p>
+                </div>
                 <button
-                  key={s}
-                  onClick={() => setTicketFilterStatus(s)}
-                  className={`px-3 py-1.5 rounded-full font-bold transition cursor-pointer ${
-                    ticketFilterStatus === s
-                      ? 'bg-[var(--t-primary)] text-white shadow-2xs'
-                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                  }`}
+                  type="button"
+                  onClick={isParent ? handleOpenParentModal : handleOpenTeacherModal}
+                  className="text-xs text-white font-bold bg-[var(--t-primary)] hover:opacity-90 px-3 py-1.5 rounded-xl flex items-center gap-1 transition cursor-pointer"
                 >
-                  {s === 'all'
-                    ? 'All'
-                    : s === 'in_progress'
-                    ? 'In Progress'
-                    : s.charAt(0).toUpperCase() + s.slice(1)}
+                  <Plus className="w-3.5 h-3.5" /> New Chat
                 </button>
-              ))}
+              </div>
 
-              <select
-                aria-label="Filter by sender"
-                value={ticketFilterRole}
-                onChange={(e) => setTicketFilterRole(e.target.value as typeof ticketFilterRole)}
-                className="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 font-semibold text-slate-700"
-              >
-                <option value="all">All senders</option>
-                <option value="parent">From Parents</option>
-                <option value="teacher">From Teachers</option>
-              </select>
-
-              <select
-                aria-label="Filter by priority"
-                value={ticketFilterPriority}
-                onChange={(e) => setTicketFilterPriority(e.target.value as typeof ticketFilterPriority)}
-                className="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 font-semibold text-slate-700"
-              >
-                <option value="all">All priorities</option>
-                <option value="urgent">Urgent</option>
-                <option value="critical">Critical</option>
-              </select>
-
-              <div className="relative group">
-                <span className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 font-semibold cursor-help">
-                  <Info className="w-3.5 h-3.5 text-amber-600" />
-                  <span>{ticketKpis.open} Open</span>
-                  {ticketKpis.urgent > 0 && (
-                    <span className="text-rose-700 font-bold">· {ticketKpis.urgent} Urgent</span>
-                  )}
-                </span>
-                <div
-                  role="tooltip"
-                  className="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-0 top-full mt-2 w-64 z-30 rounded-xl bg-slate-900 text-white text-xs font-normal p-3 shadow-lg leading-relaxed"
-                >
-                  Both the assigned teacher and school administration are notified on every conversation so replies are handled quickly.
-                </div>
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={ticketSearch}
+                  onChange={(e) => setTicketSearch(e.target.value)}
+                  placeholder="Search by student or topic..."
+                  className="w-full pl-8 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-[var(--t-primary)] focus:bg-white focus:outline-hidden"
+                />
               </div>
             </div>
 
-            {/* Search Input */}
-            <div className="relative min-w-[200px] sm:min-w-[240px]">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={ticketSearch}
-                onChange={(e) => setTicketSearch(e.target.value)}
-                placeholder="Search student, topic..."
-                className="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-[var(--t-primary)] focus:bg-white"
-              />
-            </div>
-          </div>
-
-          {/* Main 2-Column Split Desk */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs min-h-[540px]">
-            {/* Left Message List */}
-            <div className="lg:col-span-5 border-r border-slate-200 flex flex-col bg-slate-50/50">
-              <div className="p-3.5 border-b border-slate-200 bg-white flex items-center justify-between">
-                <span className="font-bold text-xs uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
-                  <MessageSquare className="w-4 h-4 text-[var(--t-primary)]" />
-                  <span>Inbox ({filteredTickets.length})</span>
-                </span>
-
-                <div className="flex items-center gap-1.5">
-                  {isParent && (
-                    <button
-                      onClick={handleOpenParentModal}
-                      className="text-xs text-[var(--t-primary)] font-bold bg-[var(--t-bg)] hover:bg-[var(--t-sand)]/60 border border-[var(--t-sand)] px-2.5 py-1 rounded-lg flex items-center gap-1 transition cursor-pointer"
-                    >
-                      <Plus className="w-3 h-3" /> New Message
-                    </button>
-                  )}
-                  {isTeacherOrAdmin && (
-                    <button
-                      onClick={handleOpenTeacherModal}
-                      className="text-xs text-[var(--t-primary)] font-bold bg-[var(--t-bg)] hover:bg-[var(--t-sand)]/60 border border-[var(--t-sand)] px-2.5 py-1 rounded-lg flex items-center gap-1 transition cursor-pointer"
-                    >
-                      <Plus className="w-3 h-3" /> New Message
-                    </button>
-                  )}
+            {/* Chat List Items */}
+            <div className="flex-1 overflow-y-auto divide-y divide-slate-100 max-h-[520px]">
+              {filteredTickets.length === 0 ? (
+                <div className="p-8 text-center text-xs text-slate-500">
+                  <MessageSquare className="w-8 h-8 mx-auto mb-2 opacity-30" />
+                  <p className="font-bold text-slate-700">No chats yet</p>
+                  <p className="mt-1 text-slate-400">Click &quot;+ New Chat&quot; to start talking.</p>
                 </div>
-              </div>
-
-              {/* Ticket Cards List */}
-              <div className="flex-1 overflow-y-auto divide-y divide-slate-100 max-h-[620px]">
-                {filteredTickets.length === 0 ? (
-                  <div className="p-8 text-center text-xs text-slate-500">
-                    <MessageSquare className="w-8 h-8 mx-auto mb-2 opacity-30" />
-                    <p className="font-bold text-slate-700">No messages yet</p>
-                    <p className="mt-1 text-slate-400">Tap &quot;New Message&quot; above to start a conversation.</p>
-                  </div>
-                ) : (
+              ) : (
                   filteredTickets.map((t) => {
                     const isSelected = t.id === selectedQuery?.id;
                     const isUrgent = t.priority === 'urgent' || t.priority === 'critical';
@@ -708,16 +638,15 @@ export const CommunicationModule: React.FC = () => {
                 </>
               ) : (
                 <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-slate-400">
-                  <Ticket className="w-12 h-12 mb-2 text-slate-300" />
-                  <p className="text-sm font-bold text-slate-700">No Ticket Selected</p>
+                  <MessageSquare className="w-10 h-10 mb-2 text-slate-300" />
+                  <p className="text-sm font-bold text-slate-700">Select a chat</p>
                   <p className="text-xs text-slate-500 max-w-xs mt-1">
-                    Select a complaint or support ticket from the left or raise a new ticket.
+                    Pick a conversation on the left or click &quot;+ New Chat&quot;.
                   </p>
                 </div>
               )}
             </div>
           </div>
-        </div>
       )}
 
       {/* 4. DIGITAL CIRCULARS & NOTICES VIEW */}
