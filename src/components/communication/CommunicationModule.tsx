@@ -58,8 +58,8 @@ export const CommunicationModule: React.FC = () => {
   const isAdmin = currentUser?.role === 'admin';
   const isParent = currentUser?.role === 'parent';
 
-  // Sub Module Switcher: 'notices' (School Notices) | 'automation' (Holidays & Fees) | 'broadcast' (WhatsApp Alerts)
-  const [subModule, setSubModule] = useState<'notices' | 'automation' | 'broadcast'>('notices');
+  // Sub Module Switcher: 'tickets' (Parent-Teacher Chat) | 'notices' (School Notices) | 'automation' (Holidays & Fees) | 'broadcast' (WhatsApp Alerts)
+  const [subModule, setSubModule] = useState<'tickets' | 'notices' | 'automation' | 'broadcast'>('tickets');
   const [broadcastPresetText, setBroadcastPresetText] = useState<string>('');
 
   // Ticket Search & Filters
@@ -305,7 +305,9 @@ export const CommunicationModule: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl flex items-center justify-center text-white bg-[var(--t-primary)] shrink-0">
-              {subModule === 'notices' ? (
+              {subModule === 'tickets' ? (
+                <MessageSquare className="w-5 h-5 text-[var(--t-accent)]" />
+              ) : subModule === 'notices' ? (
                 <Megaphone className="w-5 h-5 text-[var(--t-accent)]" />
               ) : subModule === 'automation' ? (
                 <Zap className="w-5 h-5 text-amber-300" />
@@ -315,17 +317,30 @@ export const CommunicationModule: React.FC = () => {
             </div>
             <div>
               <h3 className="text-base sm:text-lg font-bold text-[var(--t-ink)] leading-tight">
+                {subModule === 'tickets' && 'Parent–Teacher Chat'}
                 {subModule === 'notices' && 'School Notices'}
                 {subModule === 'automation' && 'Holidays & Fee Reminders'}
                 {subModule === 'broadcast' && 'WhatsApp Alerts'}
               </h3>
               <p className="text-xs text-slate-500">
+                {subModule === 'tickets' && 'Parents can message teachers here, and teachers or school office can reply.'}
                 {subModule === 'notices' && 'Post announcements and circulars for parents and staff.'}
                 {subModule === 'automation' && 'Ready-made holiday and monthly fee notices.'}
                 {subModule === 'broadcast' && 'Send fee reminders, absent alerts, and holiday updates directly to parents on WhatsApp.'}
               </p>
             </div>
           </div>
+
+          {subModule === 'tickets' && (
+            <button
+              type="button"
+              onClick={isParent ? handleOpenParentModal : handleOpenTeacherModal}
+              className="px-3.5 py-2 rounded-xl text-xs font-bold bg-[var(--t-primary)] hover:opacity-90 text-white shadow-xs flex items-center gap-1.5 transition cursor-pointer self-start sm:self-auto"
+            >
+              <Plus className="w-4 h-4" />
+              <span>{isParent ? 'Message a Teacher' : 'Message a Parent'}</span>
+            </button>
+          )}
 
           {isTeacherOrAdmin && subModule === 'notices' && (
             <button
@@ -341,6 +356,18 @@ export const CommunicationModule: React.FC = () => {
 
         {/* Tab Buttons */}
         <div data-tour="communication-tabs" className="flex flex-wrap items-center gap-1.5 p-1 bg-[var(--t-bg)] rounded-xl border border-[var(--t-sand)] text-xs font-bold w-full sm:w-fit">
+          <button
+            onClick={() => setSubModule('tickets')}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition cursor-pointer ${
+              subModule === 'tickets'
+                ? 'bg-white text-[var(--t-primary)] shadow-xs font-extrabold'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <MessageSquare className="w-3.5 h-3.5 text-[var(--t-primary)]" />
+            <span>Chat ({filteredTickets.length})</span>
+          </button>
+
           <button
             onClick={() => setSubModule('notices')}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition cursor-pointer ${
@@ -382,6 +409,197 @@ export const CommunicationModule: React.FC = () => {
           )}
         </div>
       </div>
+
+      {/* 3. PARENT-TEACHER CHAT VIEW */}
+      {subModule === 'tickets' && (
+        <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs grid grid-cols-1 lg:grid-cols-12 min-h-[500px]">
+          {/* Left Conversations List */}
+          <div className="lg:col-span-5 border-b lg:border-b-0 lg:border-r border-slate-200 flex flex-col bg-slate-50/40">
+            <div className="p-3.5 border-b border-slate-200 bg-white space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="font-bold text-sm text-slate-900">
+                  Conversations
+                </span>
+                <span className="text-xs text-slate-500">
+                  Click any chat to reply
+                </span>
+              </div>
+
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={ticketSearch}
+                  onChange={(e) => setTicketSearch(e.target.value)}
+                  placeholder="Search student or topic..."
+                  className="w-full pl-8 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-[var(--t-primary)] focus:bg-white focus:outline-hidden"
+                />
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-y-auto divide-y divide-slate-100 max-h-[500px]">
+              {filteredTickets.length === 0 ? (
+                <div className="p-8 text-center text-xs text-slate-500">
+                  <MessageSquare className="w-8 h-8 mx-auto mb-2 opacity-30" />
+                  <p className="font-bold text-slate-700">No messages yet</p>
+                  <p className="mt-1 text-slate-400">
+                    Click &quot;{isParent ? 'Message a Teacher' : 'Message a Parent'}&quot; above to start chatting.
+                  </p>
+                </div>
+              ) : (
+                filteredTickets.map((t) => {
+                  const isSelected = t.id === selectedQuery?.id;
+                  const lastMsg = t.messages[t.messages.length - 1];
+                  return (
+                    <button
+                      key={t.id}
+                      onClick={() => setSelectedQueryId(t.id)}
+                      className={`w-full text-left px-4 py-3.5 transition flex flex-col gap-1 cursor-pointer ${
+                        isSelected
+                          ? 'bg-[var(--t-bg)] border-l-4 border-[var(--t-primary)]'
+                          : 'hover:bg-slate-100/70'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-sm font-bold text-slate-900 line-clamp-1">
+                          {t.subject}
+                        </span>
+                        <span className="text-[11px] font-semibold text-slate-400 shrink-0">
+                          {t.messages.length} msg{t.messages.length === 1 ? '' : 's'}
+                        </span>
+                      </div>
+                      <p className="text-xs font-medium text-slate-600 line-clamp-1">
+                        {t.student_name} · {t.parent_name}
+                      </p>
+                      <p className="text-xs text-slate-400 line-clamp-1">
+                        {lastMsg?.text || 'No replies yet'}
+                      </p>
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          </div>
+
+          {/* Right Active Chat */}
+          <div className="lg:col-span-7 flex flex-col justify-between bg-white min-h-[500px]">
+            {selectedQuery ? (
+              <>
+                <div className="px-4 py-3.5 sm:px-5 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h4 className="font-bold text-slate-900 text-sm sm:text-base">
+                      {selectedQuery.subject}
+                    </h4>
+                    <p className="text-xs text-slate-600 mt-0.5">
+                      {selectedQuery.student_name} ({selectedQuery.student_class}) · Parent: {selectedQuery.parent_name}
+                    </p>
+                  </div>
+
+                  {selectedQuery.parent_phone && (
+                    <a
+                      href={`https://wa.me/${selectedQuery.parent_phone.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(
+                        `Regarding ${selectedQuery.student_name} (${currentSchool?.name || 'School'}): `
+                      )}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition"
+                    >
+                      <Phone className="w-3.5 h-3.5" />
+                      <span>WhatsApp</span>
+                    </a>
+                  )}
+                </div>
+
+                {/* Chat Bubbles */}
+                <div className="flex-1 p-4 sm:p-5 overflow-y-auto space-y-3.5 max-h-[360px]">
+                  {selectedQuery.messages.map((msg) => {
+                    const isMe = msg.sender_id === currentUser?.id;
+                    const roleText =
+                      msg.sender_role === 'admin'
+                        ? 'Office'
+                        : msg.sender_role === 'teacher'
+                          ? 'Teacher'
+                          : 'Parent';
+
+                    return (
+                      <div
+                        key={msg.id}
+                        className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}
+                      >
+                        <span className="text-[11px] text-slate-500 mb-1 px-1">
+                          <strong className="font-semibold text-slate-700">{msg.sender_name}</strong> ({roleText}) ·{' '}
+                          {new Date(msg.sent_at).toLocaleTimeString([], {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })}
+                        </span>
+
+                        <div
+                          className={`max-w-md px-4 py-2.5 rounded-2xl text-xs sm:text-sm leading-relaxed ${
+                            isMe
+                              ? 'bg-[var(--t-primary)] text-white rounded-tr-xs'
+                              : 'bg-slate-100 text-slate-800 rounded-tl-xs'
+                          }`}
+                        >
+                          {msg.text}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Simple Reply Box */}
+                <div className="p-3.5 sm:p-4 border-t border-slate-200 bg-slate-50/60 space-y-2">
+                  {isTeacherOrAdmin && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {[
+                        'Homework checked.',
+                        'Please meet teacher tomorrow at 10 AM.',
+                        'Thank you, noted.',
+                      ].map((chip) => (
+                        <button
+                          key={chip}
+                          type="button"
+                          onClick={() => setReplyText(chip)}
+                          className="text-xs bg-white hover:bg-slate-100 border border-slate-200 text-slate-600 font-medium px-2.5 py-1 rounded-full transition cursor-pointer"
+                        >
+                          {chip}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  <form onSubmit={handleSendReply} className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={replyText}
+                      onChange={(e) => setReplyText(e.target.value)}
+                      placeholder="Write your reply..."
+                      className="flex-1 bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-[var(--t-primary)] focus:outline-hidden"
+                    />
+                    <button
+                      type="submit"
+                      disabled={!replyText.trim()}
+                      className="px-4 py-2.5 rounded-xl font-bold text-xs text-white bg-[var(--t-primary)] hover:opacity-90 disabled:opacity-50 transition flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Send className="w-3.5 h-3.5" />
+                      <span>Send</span>
+                    </button>
+                  </form>
+                </div>
+              </>
+            ) : (
+              <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-slate-400">
+                <MessageSquare className="w-10 h-10 mb-2 text-slate-300" />
+                <p className="text-sm font-bold text-slate-700">No chat selected</p>
+                <p className="text-xs text-slate-500 max-w-xs mt-1">
+                  Pick a conversation on the left, or click &quot;{isParent ? 'Message a Teacher' : 'Message a Parent'}&quot; above.
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* 4. DIGITAL CIRCULARS & NOTICES VIEW */}
       {subModule === 'notices' && (
