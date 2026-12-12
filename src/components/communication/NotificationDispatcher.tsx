@@ -7,22 +7,22 @@ const DEFAULT_TEMPLATES = [
   {
     id: 'fee_reminder',
     name: 'Fee Reminder',
-    text: 'Assalam-o-Alaikum {parent_name},\n\nThis is a reminder from {school_name} regarding pending tuition fee for {student_name} (Roll No: {roll_number}).\nAmount: PKR {amount}\nDue Date: {due_date}\n\nPlease clear the fee at your earliest convenience. Thank you!',
+    text: 'Assalam-o-Alaikum, this is a reminder regarding your child\'s pending school fee. Please clear the fee at your earliest convenience. Thank you!',
   },
   {
     id: 'absence_alert',
     name: 'Absent Alert',
-    text: 'Assalam-o-Alaikum {parent_name},\n\nYour child {student_name} (Roll No: {roll_number}) is absent today at {school_name}. Please check today\'s homework in the school app.\n\nRegards,\n{school_name}',
+    text: 'Assalam-o-Alaikum, your child is marked absent today. Please check today\'s homework in the school app.',
   },
   {
     id: 'exam_datesheet',
     name: 'Exam Schedule',
-    text: 'Assalam-o-Alaikum {parent_name},\n\nExams for {student_name} are starting soon at {school_name}. Please check the Exam Schedule in the school app.\n\nRegards,\n{school_name}',
+    text: 'Assalam-o-Alaikum, school exams are starting soon. Please check the Exam Schedule in the school app.',
   },
   {
     id: 'general_circular',
     name: 'Holiday Notice',
-    text: 'Assalam-o-Alaikum {parent_name},\n\nSchool will remain closed tomorrow at {school_name}. Please check the Notices section in the school app for details.\n\nRegards,\n{school_name}',
+    text: 'Assalam-o-Alaikum, school will remain closed tomorrow. Please check the Notices section in the school app for details.',
   },
 ];
 
@@ -79,44 +79,53 @@ export const NotificationDispatcher: React.FC<NotificationDispatcherProps> = ({ 
       });
   }, [students, fees, audienceFilter, selectedClass, searchQuery]);
 
-  const renderMessage = (template: string, student: Student, fee?: Fee): string => {
+  const buildWhatsAppMessage = (baseText: string, student: Student, fee?: Fee): string => {
     const schoolName = currentSchool?.name || 'School';
     const parentName = student.parent_name || 'Parent';
     const amount = fee ? fee.amount.toLocaleString() : '0';
     const dueDate = fee ? fee.due_date : 'Soon';
 
-    return template
+    const replaced = baseText
       .replace(/{parent_name}/g, parentName)
       .replace(/{student_name}/g, student.name)
       .replace(/{roll_number}/g, student.roll_number)
       .replace(/{school_name}/g, schoolName)
       .replace(/{amount}/g, amount)
       .replace(/{due_date}/g, dueDate);
+
+    // If the user wrote a plain message without tags, include student & school context clearly
+    if (replaced === baseText && !baseText.includes(student.name)) {
+      return `${baseText}\n\nStudent: ${student.name} (${student.class_id})\nFrom: ${schoolName}`;
+    }
+    return replaced;
   };
 
   return (
     <div className="space-y-4">
-      {/* Simple Header */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5">
-        <div className="flex items-center gap-3">
+      {/* Crystal-clear explanation of what WhatsApp Alerts does */}
+      <div className="bg-emerald-50/80 rounded-2xl border border-emerald-200 p-4 sm:p-5">
+        <div className="flex items-start gap-3">
           <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
             <MessageSquare className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-base sm:text-lg font-bold text-slate-900">
-              Send WhatsApp Alerts to Parents
+            <h2 className="text-base sm:text-lg font-bold text-emerald-950">
+              What is WhatsApp Alerts?
             </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              1. Pick a message below &nbsp;·&nbsp; 2. Click &quot;Send on WhatsApp&quot; next to any parent&apos;s name.
+            <p className="text-xs sm:text-sm text-emerald-900 mt-1 leading-relaxed">
+              This tool lets you send <strong>Fee Reminders, Absent Alerts, Exam Dates, or Holiday Notices</strong> directly to parents on WhatsApp in 1 click — without saving their phone numbers.
             </p>
           </div>
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        {/* Step 1: Message Picker & Editor */}
+        {/* Step 1: Pick or Write Message */}
         <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
-          <h3 className="text-sm font-bold text-slate-900">1. Choose Message</h3>
+          <div>
+            <h3 className="text-sm font-bold text-slate-900">Step 1: Pick or Write Message</h3>
+            <p className="text-xs text-slate-500">Tap any ready-made message or type your own:</p>
+          </div>
 
           <div className="grid grid-cols-2 gap-2">
             {DEFAULT_TEMPLATES.map((tmpl) => (
@@ -124,7 +133,11 @@ export const NotificationDispatcher: React.FC<NotificationDispatcherProps> = ({ 
                 key={tmpl.id}
                 type="button"
                 onClick={() => setMessageTemplate(tmpl.text)}
-                className="px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-800 hover:bg-emerald-50 hover:text-emerald-800 border border-slate-200 transition text-left"
+                className={`px-3 py-2.5 rounded-xl text-xs font-bold border transition text-left ${
+                  messageTemplate === tmpl.text
+                    ? 'bg-emerald-600 text-white border-emerald-600'
+                    : 'bg-slate-50 text-slate-800 border-slate-200 hover:bg-emerald-50 hover:text-emerald-800'
+                }`}
               >
                 {tmpl.name}
               </button>
@@ -132,7 +145,7 @@ export const NotificationDispatcher: React.FC<NotificationDispatcherProps> = ({ 
           </div>
 
           <textarea
-            rows={7}
+            rows={6}
             value={messageTemplate}
             onChange={(e) => setMessageTemplate(e.target.value)}
             className="w-full text-xs sm:text-sm leading-relaxed p-3 rounded-xl border border-slate-200 bg-slate-50 focus:ring-2 focus:ring-emerald-600 focus:bg-white focus:outline-hidden"
@@ -140,13 +153,16 @@ export const NotificationDispatcher: React.FC<NotificationDispatcherProps> = ({ 
           />
         </div>
 
-        {/* Step 2: Parent List with 1-Click Send */}
+        {/* Step 2: Pick Parent & Click Send on WhatsApp */}
         <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
-              <Users className="w-4 h-4 text-emerald-600" />
-              <span>2. Send to Parent ({recipients.length})</span>
-            </h3>
+            <div>
+              <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                <Users className="w-4 h-4 text-emerald-600" />
+                <span>Step 2: Click &quot;Send on WhatsApp&quot; ({recipients.length})</span>
+              </h3>
+              <p className="text-xs text-slate-500">Opens WhatsApp with the message ready to send.</p>
+            </div>
 
             <div className="flex flex-wrap items-center gap-1.5 text-xs">
               <button
@@ -197,15 +213,18 @@ export const NotificationDispatcher: React.FC<NotificationDispatcherProps> = ({ 
             />
           </div>
 
-          <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl max-h-[360px] overflow-y-auto">
+          <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl max-h-[340px] overflow-y-auto">
             {recipients.length === 0 ? (
               <p className="p-6 text-center text-xs text-slate-500">
-                No students found for this filter.
+                No students found.
               </p>
             ) : (
               recipients.map((item) => {
                 const cleanPhone = item.phone.replace(/[^0-9]/g, '');
-                const text = renderMessage(messageTemplate, item.student, item.fee);
+                const text = buildWhatsAppMessage(messageTemplate, item.student, item.fee);
+                const whatsappHref = cleanPhone
+                  ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent(text)}`
+                  : `https://wa.me/?text=${encodeURIComponent(text)}`;
                 return (
                   <div
                     key={item.student.id}
@@ -216,8 +235,8 @@ export const NotificationDispatcher: React.FC<NotificationDispatcherProps> = ({ 
                         {item.student.name}
                       </p>
                       <p className="text-xs text-slate-500 truncate">
-                        {item.student.class_id} · Parent: {item.student.parent_name || 'N/A'}
-                        {item.phone ? ` · ${item.phone}` : ' · No phone number'}
+                        {item.student.class_id} · Parent: {item.student.parent_name || 'Parent'}
+                        {item.phone ? ` · ${item.phone}` : ''}
                       </p>
                       {item.isDefaulter && (
                         <span className="inline-block mt-1 px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 text-[11px] font-bold">
@@ -226,21 +245,15 @@ export const NotificationDispatcher: React.FC<NotificationDispatcherProps> = ({ 
                       )}
                     </div>
 
-                    {cleanPhone ? (
-                      <a
-                        href={`https://wa.me/${cleanPhone}?text=${encodeURIComponent(text)}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shrink-0"
-                      >
-                        <Send className="w-3.5 h-3.5" />
-                        <span>Send on WhatsApp</span>
-                      </a>
-                    ) : (
-                      <span className="text-xs text-slate-400 font-medium shrink-0">
-                        Add phone in Student settings
-                      </span>
-                    )}
+                    <a
+                      href={whatsappHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shrink-0"
+                    >
+                      <Send className="w-3.5 h-3.5" />
+                      <span>{cleanPhone ? 'Send on WhatsApp' : 'Pick Contact in WhatsApp'}</span>
+                    </a>
                   </div>
                 );
               })
