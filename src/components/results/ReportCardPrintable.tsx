@@ -3,6 +3,7 @@ import React from 'react';
 import { Result, School, Student, Fee } from '../../types';
 import { Award, ShieldCheck, Building2 } from 'lucide-react';
 import { getActiveSkin } from '../../lib/skins';
+import { SCHOOL_BRANDING } from '../../config/schoolBranding';
 
 interface ReportCardPrintableProps {
   school: School;
@@ -20,7 +21,7 @@ export const ReportCardPrintable: React.FC<ReportCardPrintableProps> = ({
   reportRef,
 }) => {
   const brand = getActiveSkin();
-  const schoolName = school?.name?.trim() ? school.name : brand.name;
+  const schoolName = SCHOOL_BRANDING.name;
   const primaryColor = brand.colors.primary;
   const accentColor = brand.colors.accent;
   const sandColor = brand.colors.sand;
@@ -102,7 +103,7 @@ export const ReportCardPrintable: React.FC<ReportCardPrintableProps> = ({
               "{school.motto || 'Excellence in learning and character'}"
             </p>
             <p className="text-xs text-slate-500 mt-1">
-              Affiliated Campus Network, Pakistan • Official Academic Record
+              {SCHOOL_BRANDING.address} • Official Academic Record
             </p>
           </div>
         </div>

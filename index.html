@@ -6,7 +6,7 @@
          Pinch-zoom is deliberately NOT disabled: it is an accessibility requirement. iOS input auto-zoom is
          prevented in index.css instead (inputs are 16px on phones). -->
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Multi-Tenant School Management</title>
+    <title>High Star School — Portal</title>
     <meta name="description" content="Progressive Web App for multi-tenant school operations, one-click attendance, fee-locked report cards with PDF export, and administrative controls." />
     <meta property="og:title" content="Multi-Tenant School Management" />
     <meta property="og:description" content="Progressive Web App for multi-tenant school operations, one-click attendance, fee-locked report cards with PDF export, and administrative controls." />
@@ -14,11 +14,17 @@
     <meta name="twitter:card" content="summary_large_image" />
     
     <!-- PWA meta tags -->
-    <meta name="theme-color" content="#0C1F38" />
+    <meta name="theme-color" content="#1D74C6" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <meta name="apple-mobile-web-app-title" content="School App" />
+    <meta name="apple-mobile-web-app-title" content="High Star School" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <link rel="manifest" href="/manifest.webmanifest" />
@@ -30,14 +36,14 @@
     -->
     <style id="theme-defaults">
       :root {
-        --t-primary: #0C1F38;
-        --t-accent: #F02434;
-        --t-ink: #0C1F38;
-        --t-bg: #EDF2F7;
-        --t-sand: #DCE5EF;
-        --t-font-sans: system-ui, sans-serif;
-        --t-font-display: system-ui, sans-serif;
-        --t-radius-card: 14px;
+        --t-primary: #1D74C6;
+        --t-accent: #38A13C;
+        --t-ink: #0F172A;
+        --t-bg: #F7F9FC;
+        --t-sand: #E2E8F0;
+        --t-font-sans: 'Urbanist', system-ui, sans-serif;
+        --t-font-display: 'Urbanist', system-ui, sans-serif;
+        --t-radius-card: 16px;
         --t-radius-pill: 9999px;
         --t-primary-dark: color-mix(in srgb, var(--t-primary) 82%, #000);
         --t-primary-deep: color-mix(in srgb, var(--t-primary) 65%, #000);

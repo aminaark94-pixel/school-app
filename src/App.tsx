@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { RoleSwitcherBar } from './components/RoleSwitcherBar';
 import type { AppModule } from './components/Navbar';
-import { CampusNavigation, CampusHome, pageNames } from './components/CampusHome';
-import { PWAInstallButton } from './components/PWAInstallButton';
+import { CampusHome, pageNames } from './components/CampusHome';
+import { BottomNavBar } from './components/BottomNavBar';
+import { BellIcon } from './components/icons/DuotoneIcons';
+import { SCHOOL_BRANDING } from './config/schoolBranding';
+import { useAuth } from './lib/authContext';
 import { DiaryModule } from './components/diary/DiaryModule';
 import { AttendanceModule } from './components/attendance/AttendanceModule';
 import { ResultCardModule } from './components/results/ResultCardModule';
@@ -21,7 +23,8 @@ import { useSkin } from './hooks/useSkin';
 import { PageTourButton, ProductTour, triggerPageTour } from './components/ProductTour';
 
 export default function App() {
-  const { currentSchool, currentUser, isOwnerCampusView, exitOwnerCampusView, dataState, refreshRemote, isLiveData } = useSchoolData();
+  const { currentUser, isOwnerCampusView, exitOwnerCampusView, dataState, refreshRemote, isLiveData, notices, students } = useSchoolData();
+  const { signOut } = useAuth();
   const skin = useSkin();
   const [homeSubject, setHomeSubject] = useState('All');
   const role = currentUser?.role;
@@ -88,17 +91,15 @@ export default function App() {
   }
 
   if (!isLiveData && dataState === 'remote_error') {
-    return <main role="alert" className="school-workspace mx-auto max-w-xl space-y-4 p-5 text-slate-900">
+    return <main role="alert" className="school-workspace mx-auto max-w-xl space-y-4 p-5 text-[#0F172A]">
       <h1 className="text-xl font-bold">School records could not load</h1>
-      <button type="button" onClick={refreshRemote} className="min-h-11 rounded-lg bg-[var(--t-primary)] px-4 font-semibold text-white">Try again</button>
-      <RoleSwitcherBar />
+      <button type="button" onClick={refreshRemote} className="min-h-11 rounded-xl bg-[#1D74C6] px-4 font-semibold text-white">Try again</button>
     </main>;
   }
 
   if (role === 'owner' && !isOwnerCampusView) {
     return (
       <div className="school-app min-h-dvh">
-        <RoleSwitcherBar />
         <main className="school-workspace mx-auto space-y-5 px-4 pb-24 pt-6">
           <h1 data-tour="page-heading" className="mb-5 text-3xl font-bold">Manage schools</h1>
           <OwnerDashboard />
@@ -115,18 +116,82 @@ export default function App() {
       ? role === 'admin' || role === 'teacher'
       : true;
 
+  const userInitials = currentUser?.full_name
+    ? currentUser.full_name
+        .split(' ')
+        .slice(0, 2)
+        .map((p) => p[0])
+        .join('')
+        .toUpperCase()
+    : SCHOOL_BRANDING.shortInitials;
+
+  const parentChild = students.find(
+    (s) =>
+      !s.is_deleted &&
+      (s.parent_id === currentUser?.id ||
+        (currentUser?.email && s.parent_email === currentUser.email))
+  );
+
+  const greetingTitle =
+    role === 'admin'
+      ? 'Principal Oversight'
+      : currentUser?.full_name
+        ? `Hello, ${currentUser.full_name}`
+        : `Hello, ${SCHOOL_BRANDING.shortInitials} Member`;
+
+  const greetingSubtitle =
+    role === 'admin'
+      ? `${SCHOOL_BRANDING.name} · Live Pulse`
+      : role === 'teacher'
+        ? `Class Teacher · ${SCHOOL_BRANDING.name}`
+        : `${parentChild ? `${parentChild.class_id} · ` : ''}${SCHOOL_BRANDING.name}`;
+
   return (
-    <div className="school-app min-h-dvh">
-      <RoleSwitcherBar />
-      <header className="school-header">
-        <div className="school-workspace mx-auto flex flex-wrap items-center justify-between gap-3 px-4 py-4">
-          <button type="button" onClick={() => openPage('portal')} className="flex min-h-11 min-w-0 items-center gap-3 text-left text-lg font-bold">
-            {currentSchool?.logo_url && <img src={currentSchool.logo_url} alt="" className="size-11 shrink-0 rounded-lg bg-white object-contain" />}
-            {currentSchool?.name || skin.name}
+    <div className="school-app min-h-dvh bg-[#F7F9FC] text-[#0F172A]">
+      {/* Clean White Top Bar */}
+      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-[#F1F5F9]">
+        <div className="school-workspace mx-auto flex items-center justify-between gap-3 px-4 py-3">
+          <button
+            type="button"
+            onClick={() => openPage('portal')}
+            className="flex items-center gap-3 text-left min-w-0 cursor-pointer"
+          >
+            <span className="w-10 h-10 rounded-full bg-[#1D74C6] text-white font-bold text-sm flex items-center justify-center shrink-0">
+              {userInitials || SCHOOL_BRANDING.shortInitials}
+            </span>
+            <span className="min-w-0">
+              <span className="block text-sm sm:text-base font-bold text-[#0F172A] truncate leading-tight">
+                {greetingTitle}
+              </span>
+              <span className="block text-xs text-[#64748B] truncate mt-0.5">
+                {greetingSubtitle}
+              </span>
+            </span>
           </button>
-          <PWAInstallButton />
+
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => openPage('communication')}
+              aria-label="Notifications"
+              className="relative p-2 text-[#0F172A] hover:text-[#1D74C6] transition cursor-pointer"
+            >
+              <BellIcon className="w-5 h-5" />
+              {notices.length > 0 && (
+                <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#E11D48] ring-2 ring-white" />
+              )}
+            </button>
+            {isLiveData && (
+              <button
+                type="button"
+                onClick={() => void signOut()}
+                className="text-xs font-semibold text-[#64748B] hover:text-[#0F172A] px-2 py-1 rounded-lg"
+              >
+                Sign out
+              </button>
+            )}
+          </div>
         </div>
-        <CampusNavigation role={role} activeModule={activeModule} onNavigate={openPage} />
       </header>
 
       {isOwnerCampusView && (
@@ -135,14 +200,14 @@ export default function App() {
         </div>
       )}
 
-      <main id="school-content" className={`school-workspace skin-content-${skin.id} mx-auto space-y-6 px-4 pb-28 pt-6`}>
+      <main id="school-content" className={`school-workspace skin-content-${skin.id} mx-auto space-y-5 px-4 pb-28 pt-4`}>
         {activeModule !== 'portal' && (
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h1 data-tour="page-heading" className="text-2xl font-bold sm:text-3xl">{pageNames[activeModule]}</h1>
+            <h1 data-tour="page-heading" className="text-xl font-bold text-[#0F172A] sm:text-2xl">{pageNames[activeModule]}</h1>
             {allowed && <PageTourButton onClick={triggerPageTour} />}
           </div>
         )}
-        {!allowed ? <p className="rounded-xl border border-slate-200 bg-white p-5">This page is available to school staff with access.</p> : <>
+        {!allowed ? <p className="rounded-2xl border border-[#F1F5F9] bg-white p-5">This page is available to school staff with access.</p> : <>
           {activeModule === 'portal' && <CampusHome role={role} onNavigate={openPage} onSubject={openSubject} />}
           {activeModule === 'diary' && <DiaryModule initialSubject={homeSubject} />}
           {activeModule === 'attendance' && <AttendanceModule />}
@@ -156,6 +221,8 @@ export default function App() {
           {activeModule === 'admin' && <AdminDashboard />}
         </>}
       </main>
+
+      <BottomNavBar role={role} activeModule={activeModule} onNavigate={openPage} />
       <OfflineIndicator />
       <PWAUpdateNotification />
       <ProductTour key={role} role={isOwnerCampusView ? 'parent' : role} activeModule={activeModule} setActiveModule={setActiveModule} />

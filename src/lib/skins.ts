@@ -20,6 +20,7 @@
 
 import type { ComponentType } from 'react';
 import { ThemeColors } from './theme';
+import { SCHOOL_BRANDING } from '../config/schoolBranding';
 import type { AppModule } from '../components/Navbar';
 import { HighStarHeader } from '../components/highstar/HighStarHeader';
 import { HighStarPortal } from '../components/highstar/HighStarPortal';
@@ -70,21 +71,21 @@ export const SKINS: Record<SkinId, SkinDefinition> = {
   },
   highstar: {
     id: 'highstar',
-    name: 'High Star Public Secondary School',
+    name: SCHOOL_BRANDING.name,
     description:
-      'Navy and gold with a crisp, modern secondary-school shell, compact navigation, and flat cards.',
+      'Classic Blue & Green minimalist duotone UI with Urbanist typography and crisp white cards.',
     colors: {
-      primary: '#0A2540',
-      accent: '#F5B800',
-      ink: '#041226',
-      bg: '#F0F4F8',
-      sand: '#E2E8F0',
+      primary: SCHOOL_BRANDING.colors.primary,
+      accent: SCHOOL_BRANDING.colors.secondary,
+      ink: SCHOOL_BRANDING.colors.ink,
+      bg: SCHOOL_BRANDING.colors.bg,
+      sand: SCHOOL_BRANDING.colors.border,
     },
     fonts: {
-      sans: "'Inter', sans-serif",
-      display: "'Inter', sans-serif",
+      sans: "'Urbanist', system-ui, sans-serif",
+      display: "'Urbanist', system-ui, sans-serif",
     },
-    radius: 'sharp',
+    radius: 'soft',
     Header: HighStarHeader,
     Portal: HighStarPortal,
   },
@@ -130,7 +131,7 @@ export const SKINS: Record<SkinId, SkinDefinition> = {
   },
 };
 
-export const DEFAULT_SKIN: SkinId = 'imperial';
+export const DEFAULT_SKIN: SkinId = 'highstar';
 
 /** Owner's live skin preview, kept in this browser only (like the colour preview). */
 export const SKIN_STORAGE_KEY = 'owner_skin_v1';

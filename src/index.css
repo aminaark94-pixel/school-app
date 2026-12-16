@@ -35,21 +35,26 @@
 /* ------------------------------------------------------------------ */
 :root {
   /* Height of the fixed bottom tab bar on phones (excludes the device safe-area inset). */
-  --bottom-nav-h: 4rem;
+  --bottom-nav-h: 4.5rem;
   --t-on-primary: #fff;
-  --t-primary-dark: color-mix(in srgb, var(--t-primary, #0C1F38) 85%, black);
-  --t-primary-deep: color-mix(in srgb, var(--t-primary, #0C1F38) 70%, black);
+  --t-primary: #1D74C6;
+  --t-accent: #38A13C;
+  --t-ink: #0F172A;
+  --t-bg: #F7F9FC;
+  --t-sand: #F1F5F9;
+  --t-primary-dark: color-mix(in srgb, var(--t-primary, #1D74C6) 85%, black);
+  --t-primary-deep: color-mix(in srgb, var(--t-primary, #1D74C6) 70%, black);
   --school-surface: #fff;
-  --school-muted: #415166;
-  --school-focus: #1758a1;
-  --school-success: #14532d;
-  --school-success-bg: #dcfce7;
-  --school-warning: #78350f;
-  --school-warning-bg: #fef3c7;
-  --school-danger: #991b1b;
-  --school-danger-bg: #fee2e2;
-  --school-card-radius: 14px;
-  --school-control-radius: 9px;
+  --school-muted: #64748B;
+  --school-focus: #1D74C6;
+  --school-success: #38A13C;
+  --school-success-bg: #ECFDF5;
+  --school-warning: #B45309;
+  --school-warning-bg: #FEF3C7;
+  --school-danger: #E11D48;
+  --school-danger-bg: #FFF1F2;
+  --school-card-radius: 16px;
+  --school-control-radius: 12px;
   --school-dialog-radius: 16px;
   --school-width: 960px;
 }
@@ -267,22 +272,23 @@ html {
 @media screen {
   body,
   .school-app {
-    background: var(--t-bg);
-    color: var(--t-ink);
-    font-family: var(--t-font-sans, system-ui, sans-serif);
+    background: #F7F9FC;
+    color: #0F172A;
+    font-family: 'Urbanist', system-ui, sans-serif;
     font-variant-numeric: tabular-nums;
   }
 
   .school-header {
-    background: var(--t-primary);
-    color: var(--t-on-primary);
-    border-block-end: 3px solid var(--t-accent);
+    background: #FFFFFF;
+    color: #0F172A;
+    border-block-end: 1px solid #F1F5F9;
   }
 
   .school-card {
-    background: var(--school-surface);
-    border: 1px solid var(--t-sand);
-    border-radius: var(--school-card-radius);
+    background: #FFFFFF;
+    border: 1px solid #F1F5F9;
+    border-radius: 16px;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
     padding: 1rem;
   }
 
@@ -325,7 +331,7 @@ html {
 
   .school-workspace {
     max-inline-size: var(--school-width);
-    font-family: system-ui, sans-serif;
+    font-family: 'Urbanist', system-ui, sans-serif;
     font-size: 1rem;
     line-height: 1.55;
   }
