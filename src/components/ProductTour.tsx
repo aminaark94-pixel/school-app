@@ -120,9 +120,6 @@ export function ProductTour({ role = 'parent', activeModule, setActiveModule }: 
   useEffect(() => { if (step) panel.current?.focus({ preventScroll: true }); }, [step]);
 
   return <>
-    <button id="guided-tour-launcher" type="button" onClick={() => start(false)} className="fixed bottom-4 right-4 z-50 inline-flex min-h-11 items-center gap-2 rounded-full bg-[var(--t-primary)] px-4 py-2 text-sm font-bold text-white shadow-lg">
-      <Compass size={17} /> Guided tour
-    </button>
     {step && copy && createPortal(
       <div className="pointer-events-none fixed inset-0 z-[90]">
         {currentAnchor?.exact && <div aria-hidden="true" className="absolute rounded-lg ring-2 ring-white outline-2 outline-[var(--t-primary)]"

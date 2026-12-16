@@ -94,7 +94,7 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
         }`}
       >
         <Icon className="w-5 h-5" />
-        <span className={`text-[11px] leading-tight ${isActive ? 'font-bold' : 'font-medium'}`}>
+        <span className={`text-[11px] leading-tight whitespace-nowrap ${isActive ? 'font-bold' : 'font-medium'}`}>
           {slot.label}
         </span>
       </button>
@@ -107,7 +107,7 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
       aria-label="Bottom navigation"
       className="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#F1F5F9] shadow-[0_-4px_20px_rgba(15,23,42,0.06)] pb-[env(safe-area-inset-bottom)]"
     >
-      <div className="max-w-xl mx-auto grid grid-cols-5 items-center h-16 px-2">
+      <div className="max-w-2xl mx-auto grid grid-cols-5 items-center h-16 px-2">
         {renderSlot(slots.left[0])}
         {renderSlot(slots.left[1])}
 

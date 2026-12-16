@@ -3,6 +3,7 @@ import type { AppModule } from './components/Navbar';
 import { CampusHome, pageNames } from './components/CampusHome';
 import { BottomNavBar } from './components/BottomNavBar';
 import { BellIcon } from './components/icons/DuotoneIcons';
+import { CircleHelp } from 'lucide-react';
 import { SCHOOL_BRANDING } from './config/schoolBranding';
 import { useAuth } from './lib/authContext';
 import { DiaryModule } from './components/diary/DiaryModule';
@@ -20,7 +21,7 @@ import { OfflineIndicator } from './components/OfflineIndicator';
 import { PWAUpdateNotification } from './components/PWAUpdateNotification';
 import { useSchoolData } from './hooks/useSchoolData';
 import { useSkin } from './hooks/useSkin';
-import { PageTourButton, ProductTour, triggerPageTour } from './components/ProductTour';
+import { ProductTour, triggerPageTour } from './components/ProductTour';
 
 export default function App() {
   const { currentUser, isOwnerCampusView, exitOwnerCampusView, dataState, refreshRemote, isLiveData, notices, students } = useSchoolData();
@@ -150,7 +151,7 @@ export default function App() {
     <div className="school-app min-h-dvh bg-[#F7F9FC] text-[#0F172A]">
       {/* Clean White Top Bar */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-[#F1F5F9]">
-        <div className="school-workspace mx-auto flex items-center justify-between gap-3 px-4 py-3">
+        <div className="school-workspace max-w-2xl mx-auto flex items-center justify-between gap-3 px-4 py-3">
           <button
             type="button"
             onClick={() => openPage('portal')}
@@ -169,12 +170,21 @@ export default function App() {
             </span>
           </button>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={triggerPageTour}
+              aria-label="Guided tour"
+              title="Guided tour"
+              className="p-2 text-[#64748B] hover:text-[#1D74C6] rounded-full hover:bg-[#F7F9FC] transition cursor-pointer"
+            >
+              <CircleHelp className="w-5 h-5" />
+            </button>
             <button
               type="button"
               onClick={() => openPage('communication')}
               aria-label="Notifications"
-              className="relative p-2 text-[#0F172A] hover:text-[#1D74C6] transition cursor-pointer"
+              className="relative p-2 text-[#0F172A] hover:text-[#1D74C6] rounded-full hover:bg-[#F7F9FC] transition cursor-pointer"
             >
               <BellIcon className="w-5 h-5" />
               {notices.length > 0 && (
@@ -200,11 +210,10 @@ export default function App() {
         </div>
       )}
 
-      <main id="school-content" className={`school-workspace skin-content-${skin.id} mx-auto space-y-5 px-4 pb-28 pt-4`}>
+      <main id="school-content" className={`school-workspace skin-content-${skin.id} max-w-2xl mx-auto space-y-5 px-4 pb-28 pt-4`}>
         {activeModule !== 'portal' && (
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h1 data-tour="page-heading" className="text-xl font-bold text-[#0F172A] sm:text-2xl">{pageNames[activeModule]}</h1>
-            {allowed && <PageTourButton onClick={triggerPageTour} />}
           </div>
         )}
         {!allowed ? <p className="rounded-2xl border border-[#F1F5F9] bg-white p-5">This page is available to school staff with access.</p> : <>
