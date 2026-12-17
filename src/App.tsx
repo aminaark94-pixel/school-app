@@ -24,7 +24,7 @@ import { useSkin } from './hooks/useSkin';
 import { ProductTour, triggerPageTour } from './components/ProductTour';
 
 export default function App() {
-  const { currentUser, isOwnerCampusView, exitOwnerCampusView, dataState, refreshRemote, isLiveData, notices, students } = useSchoolData();
+  const { currentUser, isOwnerCampusView, exitOwnerCampusView, dataState, refreshRemote, isLiveData, isDemoMode, switchRole, notices, students } = useSchoolData();
   const { signOut } = useAuth();
   const skin = useSkin();
   const [homeSubject, setHomeSubject] = useState('All');
@@ -149,6 +149,34 @@ export default function App() {
 
   return (
     <div className="school-app min-h-dvh bg-[#F7F9FC] text-[#0F172A]">
+      {/* Portfolio Demo Switcher (only visible in Demo Mode, never in live production) */}
+      {isDemoMode && !isLiveData && (
+        <div className="bg-[#0F172A] text-white px-3 py-1.5 text-xs">
+          <div className="max-w-2xl mx-auto flex flex-wrap items-center justify-between gap-2">
+            <span className="font-semibold text-slate-300">Demo Preview:</span>
+            <div className="flex items-center gap-1.5">
+              {(['parent', 'teacher', 'admin'] as const).map((r) => (
+                <button
+                  key={r}
+                  type="button"
+                  onClick={() => {
+                    switchRole(r);
+                    openPage('portal');
+                  }}
+                  className={`px-2.5 py-0.5 rounded-full font-bold capitalize transition cursor-pointer ${
+                    role === r
+                      ? 'bg-[#1D74C6] text-white'
+                      : 'bg-white/10 text-slate-200 hover:bg-white/20'
+                  }`}
+                >
+                  {r}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Clean White Top Bar */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-[#F1F5F9]">
         <div className="school-workspace max-w-2xl mx-auto flex items-center justify-between gap-3 px-4 py-3">

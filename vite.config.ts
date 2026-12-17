@@ -152,7 +152,9 @@ function bakedThemePlugin(): Plugin {
 }
 
 export default defineConfig(() => {
+  const basePath = process.env.VITE_BASE_PATH || '/';
   return {
+    base: basePath,
     plugins: [
       react(),
       tailwindcss(),
@@ -162,15 +164,15 @@ export default defineConfig(() => {
         registerType: 'autoUpdate',
         includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'icon.svg'],
         manifest: {
-          id: '/',
-          name: 'Multi-Tenant School Management',
-          short_name: 'EduPortal',
+          id: basePath,
+          name: 'High Star School — Portal',
+          short_name: 'High Star',
           description: 'Multi-Tenant School Management System with Attendance, Fee Tracking & Report Cards',
-          theme_color: '#0C1F38',
-          background_color: '#f8fafc',
+          theme_color: '#1D74C6',
+          background_color: '#F7F9FC',
           display: 'standalone',
-          start_url: '/',
-          scope: '/',
+          start_url: basePath,
+          scope: basePath,
           icons: [
             {
               src: '/pwa-192x192.png',
