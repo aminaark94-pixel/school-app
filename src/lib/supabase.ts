@@ -1,7 +1,26 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 
+export function isDemoSessionRequested(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('demo') === '1') {
+      sessionStorage.setItem('school_demo_session', '1');
+      return true;
+    }
+    if (params.get('demo') === '0') {
+      sessionStorage.removeItem('school_demo_session');
+      return false;
+    }
+    return sessionStorage.getItem('school_demo_session') === '1';
+  } catch {
+    return false;
+  }
+}
+
 const getStoredSupabaseConfig = () => {
   if (typeof window === 'undefined') return { url: '', key: '' };
+  if (isDemoSessionRequested()) return { url: '', key: '' };
   const customUrl = localStorage.getItem('supabase_custom_url');
   const customKey = localStorage.getItem('supabase_custom_key');
   return {
