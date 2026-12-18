@@ -719,7 +719,7 @@ export const CommunicationModule: React.FC = () => {
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <h4 className="text-base font-black text-slate-900 flex items-center gap-2">
                 <Ticket className="w-5 h-5 text-emerald-600" />
-                Raise Parent Complaint / Ticket to Teacher
+                Message Teacher or School Office
               </h4>
               <button
                 onClick={() => setIsParentModalOpen(false)}
@@ -748,7 +748,7 @@ export const CommunicationModule: React.FC = () => {
                       >
                         <div className="font-bold text-slate-900">{child.name}</div>
                         <div className="text-xs text-slate-500">
-                          {child.class_id} • Sec {child.section}
+                          {child.class_id}
                         </div>
                       </button>
                     ))}
@@ -761,29 +761,35 @@ export const CommunicationModule: React.FC = () => {
                   >
                     {parentStudents.map((s) => (
                       <option key={s.id} value={s.id}>
-                        {s.name} ({s.class_id} - Sec {s.section}, Roll: {s.roll_number})
+                        {s.name} ({s.class_id})
                       </option>
                     ))}
                   </select>
                 )}
               </div>
 
-              {/* Target Teacher */}
+              {/* Target Recipient */}
               <div>
-                <label className="block font-bold text-slate-700 mb-1">Direct to Faculty Member:</label>
+                <label className="block font-bold text-slate-700 mb-1">Send Message To:</label>
                 <select
-                  value={parentTeacherId}
+                  value={parentTeacherId || 'role-class-teacher'}
                   onChange={(e) => setParentTeacherId(e.target.value)}
                   className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 font-semibold text-slate-900"
                 >
+                  <option value="role-class-teacher">Class Teacher</option>
+                  <option value="role-principal">Principal</option>
+                  <option value="role-fee-office">Admin / Fee Office</option>
+                  <option value="teacher-ayesha">Ms. Ayesha Khan (Class Teacher)</option>
+                  <option value="teacher-bilal">Sir Bilal Ahmed (Mathematics &amp; Science)</option>
+                  <option value="teacher-sana">Ms. Sana Tariq (English &amp; Urdu)</option>
                   {teachersInSchool.map((t) => (
                     <option key={t.id} value={t.id}>
-                      {t.full_name} ({t.email})
+                      {t.full_name}
                     </option>
                   ))}
                   {adminsInSchool.map((a) => (
                     <option key={a.id} value={a.id}>
-                      {a.full_name} (School Administration)
+                      {a.full_name} (School Office)
                     </option>
                   ))}
                 </select>

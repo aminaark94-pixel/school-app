@@ -16,7 +16,7 @@ export const diarySubjects = [
 ];
 
 export const pageNames: Record<AppModule, string> = {
-  portal: 'Home', diary: 'Diary SS', attendance: 'Attendance', results: 'Report cards',
+  portal: 'Home', diary: 'Daily Diary Pics', attendance: 'Attendance', results: 'Report cards',
   progress: 'Student progress', 'teacher-progress': 'Teachers',
   'parents-report': 'Parent Views', communication: 'Notices & Messages',
   datesheets: 'Exam schedule', updates: 'App updates', admin: 'School settings',
@@ -245,7 +245,7 @@ export function CampusHome({
           onClick={() => onNavigate('diary')}
           className="w-full py-3.5 px-4 rounded-2xl bg-[#1D74C6] hover:bg-[#1662AB] text-white text-sm font-bold shadow-[0_6px_16px_rgba(29,116,198,0.28)] transition active:scale-[0.99] cursor-pointer"
         >
-          Next: Post Today&apos;s Planner SS →
+          Next: Post Today&apos;s Diary →
         </button>
 
         {/* Quick Links to Other Tools */}
@@ -385,12 +385,13 @@ export function CampusHome({
   }
 
   // ---------------- DEFAULT: PARENT VIEW ----------------
+  const childName = child?.name || 'Your Child';
   const statusText =
     todayAtt?.status === 'absent'
-      ? 'Aaj Absent Hai'
+      ? `${childName} is Absent`
       : todayAtt?.status === 'late'
-        ? 'Aaj Late Hai'
-        : 'Aaj Hazir Hai';
+        ? `${childName} is Late`
+        : `${childName} is Present`;
   const statusDotColor =
     todayAtt?.status === 'absent' ? 'bg-[#E11D48]' : 'bg-[#38A13C]';
 
@@ -416,7 +417,7 @@ export function CampusHome({
           >
             <DiaryIcon className="w-6 h-6 text-white" />
             <div>
-              <p className="text-sm font-bold">Daily Diary SS</p>
+              <p className="text-sm font-bold">Daily Diary Pics</p>
               <p className="text-xs text-white/85">{todayDiaryCount} Subjects Today</p>
             </div>
           </button>
@@ -485,19 +486,19 @@ export function CampusHome({
         </div>
       </div>
 
-      {/* Latest Subject SS */}
+      {/* Latest Subject Diary */}
       {latestDiary && (
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-bold text-[#0F172A]">
-              Latest: {latestDiary.subject} SS
+              Latest: {latestDiary.subject}
             </h2>
             <button
               type="button"
               onClick={() => onNavigate('diary')}
               className="text-xs font-bold text-[#1D74C6] hover:underline cursor-pointer"
             >
-              Zoom
+              View
             </button>
           </div>
 
@@ -507,11 +508,11 @@ export function CampusHome({
             className={`${cardClass} w-full p-3.5 text-left space-y-2 hover:border-[#1D74C6]/30 transition cursor-pointer`}
           >
             <div className="rounded-lg bg-[#0F172A] text-white px-3 py-1.5 text-xs font-bold truncate">
-              Teacher Planner — {latestDiary.subject} ({latestDiary.class_id})
+              Daily Diary &amp; Classwork — {latestDiary.subject} ({latestDiary.class_id})
             </div>
             <p className="text-xs text-[#64748B] truncate">
-              <strong className="text-[#0F172A]">CW:</strong> {latestDiary.classwork} ·{' '}
-              <strong className="text-[#E11D48]">HW:</strong> {latestDiary.homework}
+              <strong className="text-[#0F172A]">Classwork:</strong> {latestDiary.classwork} ·{' '}
+              <strong className="text-[#1D74C6]">Diary:</strong> {latestDiary.homework}
             </p>
           </button>
         </div>

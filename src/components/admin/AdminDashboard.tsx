@@ -349,7 +349,7 @@ export const AdminDashboard: React.FC = () => {
                   <th className="py-3.5 px-4">Scholar Name</th>
                   <th className="py-3.5 px-4">Academic Stream</th>
                   <th className="py-3.5 px-4">Guardian / Parent Contact</th>
-                  <th className="py-3.5 px-4 text-center">Bursar Fee Clearance</th>
+                  <th className="py-3.5 px-4 text-center">Fee Status</th>
                   <th className="py-3.5 px-4 text-right">Registry Actions</th>
                 </tr>
               </thead>

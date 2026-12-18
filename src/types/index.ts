@@ -12,6 +12,8 @@ export interface School {
   phone?: string;
   /** Which full UI look this school uses. Owner-only — schools never change this themselves. */
   skin?: string;
+  /** Admin/Owner toggle for Weekly & Monthly Tests section (default true). */
+  enable_weekly_monthly_tests?: boolean;
 }
 
 export interface User {

@@ -25,6 +25,8 @@ import {
 } from 'lucide-react';
 import { useSchoolData } from '../../hooks/useSchoolData';
 import { DiaryEntry } from '../../types';
+import { imagesToPdfDataUrl } from '../../lib/imageToPdf';
+import { SCHOOL_CLASSES } from '../../config/schoolBranding';
 
 interface AttachmentItem {
   id: string;
@@ -189,8 +191,8 @@ export const DiaryModule: React.FC<{ initialSubject?: string }> = ({ initialSubj
     };
   }, [isCameraActive]);
 
-  // Capture frame from webcam / phone camera with optional CamScanner Magic Filter
-  const capturePhotoFromCamera = () => {
+  // Capture frame from webcam / phone camera and auto-package as a clean PDF
+  const capturePhotoFromCamera = async () => {
     if (!videoRef.current) return;
     const canvas = document.createElement('canvas');
     canvas.width = videoRef.current.videoWidth || 640;
@@ -198,60 +200,127 @@ export const DiaryModule: React.FC<{ initialSubject?: string }> = ({ initialSubj
     const ctx = canvas.getContext('2d');
     if (ctx) {
       if (enableMagicFilter) {
-        // CamScanner style enhancement: high contrast, boosted whites, crisp dark ink
         ctx.filter = 'contrast(140%) brightness(110%) saturate(70%)';
       }
       ctx.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height);
-      const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
-      setUploadedAttachments((prev) => [
-        ...prev,
-        {
-          id: `att-cam-${Date.now()}`,
-          url: dataUrl,
-          caption:
-            attachmentCaption ||
-            (enableMagicFilter ? 'Class Work Capture (CamScanner Enhanced)' : 'Live Class Work Photo'),
-          type: 'classwork_photo',
-          isPdf: false,
-          fileSize: 'Camera Snap',
-          fileName: 'ClassWork_Live_Snap.jpg',
-        },
-      ]);
+      const imageDataUrl = canvas.toDataURL('image/jpeg', 0.9);
       setIsCameraActive(false);
+
+      try {
+        const pdfDataUrl = await imagesToPdfDataUrl(
+          [imageDataUrl],
+          `${formSubject} — ${formClass} Daily Diary`
+        );
+        setUploadedAttachments((prev) => [
+          ...prev,
+          {
+            id: `att-cam-pdf-${Date.now()}`,
+            url: pdfDataUrl,
+            caption: attachmentCaption || `${formSubject} Daily Classwork & Diary PDF`,
+            type: 'planner_pdf',
+            isPdf: true,
+            fileSize: 'Auto PDF',
+            fileName: `${formSubject.replace(/\s+/g, '_')}_Daily_Diary.pdf`,
+          },
+        ]);
+      } catch {
+        setUploadedAttachments((prev) => [
+          ...prev,
+          {
+            id: `att-cam-${Date.now()}`,
+            url: imageDataUrl,
+            caption: attachmentCaption || 'Daily Classwork Photo',
+            type: 'classwork_photo',
+            isPdf: false,
+            fileSize: 'Camera Snap',
+            fileName: 'ClassWork_Photo.jpg',
+          },
+        ]);
+      }
     }
   };
 
-  // File picker handler: Accepts both scanned Work Planner PDFs (from CamScanner) and class work photos
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  // File picker handler: Keeps PDFs as-is and auto-converts uploaded photos (JPG/PNG) into a single clean PDF
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
 
-    Array.from(files).forEach((file) => {
-      const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        if (event.target?.result) {
-          const fileSizeKb = (file.size / 1024).toFixed(1) + ' KB';
+    const fileArray = Array.from(files);
+    const pdfFiles = fileArray.filter(
+      (f) => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf')
+    );
+    const imageFiles = fileArray.filter(
+      (f) => !(f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf'))
+    );
+
+    const readAsDataUrl = (file: File) =>
+      new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => resolve((ev.target?.result as string) || '');
+        reader.onerror = () => reject(new Error('File read failed'));
+        reader.readAsDataURL(file);
+      });
+
+    for (const file of pdfFiles) {
+      try {
+        const url = await readAsDataUrl(file);
+        const fileSizeKb = (file.size / 1024).toFixed(1) + ' KB';
+        setUploadedAttachments((prev) => [
+          ...prev,
+          {
+            id: `att-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+            url,
+            caption: attachmentCaption || `${formSubject} Daily Diary (${file.name})`,
+            type: 'planner_pdf',
+            fileSize: fileSizeKb,
+            fileName: file.name,
+            isPdf: true,
+          },
+        ]);
+      } catch {
+        // Ignore unreadable file
+      }
+    }
+
+    if (imageFiles.length > 0) {
+      try {
+        const imgUrls = await Promise.all(imageFiles.map(readAsDataUrl));
+        const pdfUrl = await imagesToPdfDataUrl(
+          imgUrls.filter(Boolean),
+          `${formSubject} — ${formClass} Daily Diary & Classwork`
+        );
+        setUploadedAttachments((prev) => [
+          ...prev,
+          {
+            id: `att-imgpdf-${Date.now()}`,
+            url: pdfUrl,
+            caption:
+              attachmentCaption ||
+              `${formSubject} Daily Diary (${imageFiles.length} ${imageFiles.length === 1 ? 'page' : 'pages'} PDF)`,
+            type: 'planner_pdf',
+            fileSize: 'Auto PDF',
+            fileName: `${formSubject.replace(/\s+/g, '_')}_Daily_Diary.pdf`,
+            isPdf: true,
+          },
+        ]);
+      } catch {
+        for (const file of imageFiles) {
+          const url = await readAsDataUrl(file);
           setUploadedAttachments((prev) => [
             ...prev,
             {
               id: `att-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
-              url: event.target!.result as string,
-              caption:
-                attachmentCaption ||
-                (isPdf
-                  ? `Daily Work Planner (${file.name})`
-                  : `Class Work Notes - ${file.name.replace(/\.[^/.]+$/, '')}`),
-              type: isPdf ? 'planner_pdf' : attachmentCategory,
-              fileSize: fileSizeKb,
+              url,
+              caption: attachmentCaption || file.name.replace(/\.[^/.]+$/, ''),
+              type: attachmentCategory,
+              fileSize: (file.size / 1024).toFixed(1) + ' KB',
               fileName: file.name,
-              isPdf,
+              isPdf: false,
             },
           ]);
         }
-      };
-      reader.readAsDataURL(file);
-    });
+      }
+    }
 
     if (e.target) e.target.value = '';
   };
@@ -415,39 +484,11 @@ export const DiaryModule: React.FC<{ initialSubject?: string }> = ({ initialSubj
             </span>
           )}
 
-          {/* Sub Tab Switcher */}
+          {/* Daily Diary Label */}
           <div className="flex items-center p-1 bg-[var(--t-bg)] rounded-xl border border-[var(--t-sand)] text-xs font-bold">
-            <button
-              onClick={() => setActiveTab('feed')}
-              className={`px-3 py-1.5 rounded-lg transition ${
-                activeTab === 'feed'
-                  ? 'bg-white text-[var(--t-primary)] shadow-xs font-extrabold'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Daily Feed ({filteredDiary.length})
-            </button>
-            <div className="relative group">
-              <button
-                onClick={() => setActiveTab('absent_catchup')}
-                title="Absent students can review today's classwork, homework & planner PDFs here to catch up from home."
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition ${
-                  activeTab === 'absent_catchup'
-                    ? 'bg-amber-500 text-white shadow-xs font-extrabold'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                <AlertCircle className="w-3.5 h-3.5" />
-                <span>Absent Catch-Up</span>
-                <Info className="w-3 h-3 opacity-70" />
-              </button>
-              <div
-                role="tooltip"
-                className="pointer-events-none opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150 absolute right-0 top-full mt-2 w-64 z-30 rounded-xl bg-slate-900 text-white text-xs font-normal p-3 shadow-lg leading-relaxed"
-              >
-                Absent students can view today&apos;s classwork, homework, and planner PDFs here to complete missed work from home.
-              </div>
-            </div>
+            <span className="px-3 py-1.5 rounded-lg bg-white text-[var(--t-primary)] shadow-xs font-extrabold">
+              Daily Diary ({filteredDiary.length})
+            </span>
           </div>
         </div>
       </div>
@@ -473,7 +514,7 @@ export const DiaryModule: React.FC<{ initialSubject?: string }> = ({ initialSubj
                   {parentStudents.length > 0 ? (
                     parentStudents.map((s) => (
                       <option key={s.id} value={s.id}>
-                        {s.name} ({s.class_id} - Sec {s.section}, Roll: {s.roll_number})
+                        {s.name} ({s.class_id})
                       </option>
                     ))
                   ) : (
@@ -486,19 +527,6 @@ export const DiaryModule: React.FC<{ initialSubject?: string }> = ({ initialSubj
                   </span>
                 )}
               </div>
-            </div>
-          </div>
-
-          <div className="relative group self-start sm:self-center">
-            <span className="inline-flex items-center gap-1.5 text-xs text-[var(--t-ink)]/75 bg-white px-3 py-1.5 rounded-xl border border-[var(--t-sand)] font-medium cursor-help">
-              <Info className="w-3.5 h-3.5 text-[var(--t-primary)]" />
-              <span>How to acknowledge</span>
-            </span>
-            <div
-              role="tooltip"
-              className="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute right-0 top-full mt-2 w-64 z-30 rounded-xl bg-slate-900 text-white text-xs p-3 shadow-lg leading-relaxed"
-            >
-              Review your child&apos;s planner PDF and classwork notes, then tap &quot;Mark Diary as Read&quot; on any entry.
             </div>
           </div>
         </div>
@@ -517,7 +545,7 @@ export const DiaryModule: React.FC<{ initialSubject?: string }> = ({ initialSubj
                 className="bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 font-bold text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-[var(--t-primary)]"
               >
                 <option value="All">All classes</option>
-                {availableClasses.map((cls) => (
+                {Array.from(new Set([...SCHOOL_CLASSES, ...availableClasses])).map((cls) => (
                   <option key={cls} value={cls}>
                     {cls}
                   </option>
@@ -565,34 +593,7 @@ export const DiaryModule: React.FC<{ initialSubject?: string }> = ({ initialSubj
         </div>
       </div>
 
-      {/* 4. Compact Absent Catch-up Strip (details on hover) */}
-      {activeTab === 'absent_catchup' && (
-        <div className="bg-amber-50/90 border border-amber-200 rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div className="flex items-center gap-2 text-amber-900 font-semibold">
-            <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
-            <span>Absent Catch-Up:</span>
-            <span className="font-bold">{selectedClass}</span>
-            <span className="text-amber-700">·</span>
-            <span>{filteredDiary.length} {filteredDiary.length === 1 ? 'lesson' : 'lessons'}</span>
-            <span className="text-amber-700">·</span>
-            <span className="text-emerald-700 font-bold">
-              {filteredDiary.filter((d) => d.attachments && d.attachments.length > 0).length} files/scans
-            </span>
-          </div>
-          <div className="relative group">
-            <span className="inline-flex items-center gap-1 text-amber-800 font-semibold cursor-help">
-              <Info className="w-3.5 h-3.5" />
-              <span>Info</span>
-            </span>
-            <div
-              role="tooltip"
-              className="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute right-0 top-full mt-2 w-64 z-30 rounded-xl bg-slate-900 text-white text-xs font-normal p-3 shadow-lg leading-relaxed"
-            >
-              Students who missed school can open the planner PDFs and classwork notes below to catch up from home.
-            </div>
-          </div>
-        </div>
-      )}
+      <div className="hidden" />
 
       {/* 5. Diary Entries Feed (one card per subject, older posts expandable inside) */}
       {subjectGroups.length === 0 ? (
@@ -653,19 +654,8 @@ export const DiaryModule: React.FC<{ initialSubject?: string }> = ({ initialSubj
                                 {entry.subject}
                               </span>
                               <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-[var(--t-primary)]/10 text-[var(--t-primary)]">
-                                {entry.class_id} (Sec {entry.section})
+                                {entry.class_id}
                               </span>
-                              {idx === 0 && older.length > 0 && (
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setExpandedSubjects((prev) => ({ ...prev, [subject]: !prev[subject] }))
-                                  }
-                                  className="text-xs font-semibold px-2 py-0.5 rounded-md bg-slate-200/70 text-slate-700 hover:bg-slate-200 transition"
-                                >
-                                  {isExpanded ? 'Hide older' : `+${older.length} older`}
-                                </button>
-                              )}
                             </div>
                             <p className="text-xs text-slate-500 mt-0.5">
                               {entry.teacher_name} · {formatDate(entry.date)}
@@ -795,11 +785,11 @@ export const DiaryModule: React.FC<{ initialSubject?: string }> = ({ initialSubj
                     </div>
                   )}
 
-                  {/* Two Column Clean Layout: Classwork & Homework without nested boxes */}
+                  {/* Two Column Clean Layout: Daily Classwork & Daily Diary */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
                     <div className="border-l-2 border-[var(--t-primary)] pl-3">
                       <span className="text-xs font-bold uppercase tracking-wider text-slate-600 block mb-1">
-                        Classwork
+                        Daily Classwork
                       </span>
                       <p className="text-xs sm:text-sm text-slate-800 leading-relaxed whitespace-pre-line">
                         {entry.classwork}
@@ -809,7 +799,7 @@ export const DiaryModule: React.FC<{ initialSubject?: string }> = ({ initialSubj
                     <div className="border-l-2 border-amber-500 pl-3">
                       <div className="flex items-center justify-between gap-2 mb-1">
                         <span className="text-xs font-bold uppercase tracking-wider text-amber-800">
-                          Homework
+                          Daily Diary
                         </span>
                         {entry.due_date && (
                           <span className="text-xs font-semibold text-amber-800 flex items-center gap-1">
@@ -830,11 +820,11 @@ export const DiaryModule: React.FC<{ initialSubject?: string }> = ({ initialSubj
                         {hasParentRead ? (
                           <span className="inline-flex items-center gap-1.5 font-bold text-emerald-800 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200">
                             <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                            Acknowledged by you (Diary &amp; Planner Viewed)
+                            Seen &amp; Marked Read
                           </span>
                         ) : (
                           <span className="text-slate-500 italic">
-                            Please review today's work planner PDF and class work notes.
+                            Please check today&apos;s diary and classwork PDF above.
                           </span>
                         )}
                       </div>
@@ -976,11 +966,10 @@ export const DiaryModule: React.FC<{ initialSubject?: string }> = ({ initialSubj
                     <div>
                       <h4 className="text-sm font-extrabold text-slate-900 flex items-center gap-2 font-['Outfit',sans-serif]">
                         <FileText className="w-4 h-4 text-[#8B0000]" />
-                        Upload Daily Work Planner PDF or Class Work Photo
+                        Upload Daily Diary &amp; Classwork (Photo auto-converts to PDF)
                       </h4>
                       <p className="text-xs text-slate-500">
-                        Scan your daily work planner using CamScanner and upload the PDF directly, or snap a class work
-                        photo.
+                        Select photos (JPG/PNG) from your phone or a PDF — photos are automatically packaged into one clean PDF for parents.
                       </p>
                     </div>
 
@@ -1357,7 +1346,7 @@ export const DiaryModule: React.FC<{ initialSubject?: string }> = ({ initialSubj
 
             <div className="space-y-2">
               <p className="text-xs text-slate-600 font-medium">
-                Audited timeline of parents who opened and acknowledged this diary entry on their devices:
+                Parents who opened and viewed this diary entry:
               </p>
 
               {readReceiptModalEntry.read_by_parents.length === 0 ? (
@@ -1394,7 +1383,7 @@ export const DiaryModule: React.FC<{ initialSubject?: string }> = ({ initialSubj
                 onClick={() => setReadReceiptModalEntry(null)}
                 className="px-5 py-2 rounded-xl text-xs font-bold text-white bg-slate-800 hover:bg-slate-900 transition"
               >
-                Close Audit
+                Close
               </button>
             </div>
           </div>

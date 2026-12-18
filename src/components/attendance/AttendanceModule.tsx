@@ -277,7 +277,7 @@ export function AttendanceModule() {
   const [isAddStudentOpen, setIsAddStudentOpen] = useState(false);
   const [newStudentName, setNewStudentName] = useState('');
   const [newStudentRoll, setNewStudentRoll] = useState('');
-  const [newStudentClass, setNewStudentClass] = useState('Class 10 (O-Levels)');
+  const [newStudentClass, setNewStudentClass] = useState('Class 10');
   const [newStudentSection, setNewStudentSection] = useState('A');
   const [addingStudent, setAddingStudent] = useState(false);
   const [addStudentError, setAddStudentError] = useState('');
@@ -296,7 +296,7 @@ export function AttendanceModule() {
         {
           name: newStudentName.trim(),
           roll_number: newStudentRoll.trim(),
-          class_id: newStudentClass.trim() || 'Class 10 (O-Levels)',
+          class_id: newStudentClass.trim() || 'Class 10',
           section: newStudentSection.trim() || 'A',
         },
       ]);
@@ -352,7 +352,7 @@ export function AttendanceModule() {
           <div>
             <div className="flex items-center gap-2">
               <h2 className="text-base sm:text-lg font-bold text-[var(--t-ink)]">
-                {isParent ? 'Child Attendance' : 'Daily Attendance'}
+                {isParent ? 'Attendance' : 'Daily Attendance'}
               </h2>
               {isParent && (
                 <span className="rounded-full border border-slate-300 bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-700">
@@ -394,7 +394,7 @@ export function AttendanceModule() {
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              {isParent ? 'Daily View' : 'Mark Attendance'}
+              {isParent ? "Today's Attendance" : 'Mark Attendance'}
             </button>
             <button
               type="button"
@@ -405,7 +405,7 @@ export function AttendanceModule() {
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              Saved Register ({savedRegisterRows.length})
+              Attendance History ({savedRegisterRows.length})
             </button>
           </div>
         </div>
@@ -457,24 +457,26 @@ export function AttendanceModule() {
                   ))}
                 </select>
               </label>
-              <label className="text-xs font-semibold text-slate-700">
-                Section
-                <select
-                  className={field}
-                  value={selectedSection}
-                  onChange={(event) => {
-                    const section = event.target.value;
-                    changeFilter(() => setSelectedSection(section));
-                  }}
-                >
-                  <option value="All">All sections</option>
-                  {sections.map((section) => (
-                    <option key={section} value={section}>
-                      Section {section}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              {!isParent && (
+                <label className="text-xs font-semibold text-slate-700">
+                  Section
+                  <select
+                    className={field}
+                    value={selectedSection}
+                    onChange={(event) => {
+                      const section = event.target.value;
+                      changeFilter(() => setSelectedSection(section));
+                    }}
+                  >
+                    <option value="All">All sections</option>
+                    {sections.map((section) => (
+                      <option key={section} value={section}>
+                        Section {section}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
             </fieldset>
 
             {/* Summary Pills */}
@@ -565,7 +567,7 @@ export function AttendanceModule() {
                           )}
                         </div>
                         <p className="text-xs text-slate-600 mt-0.5">
-                          {student.roll_number} · {student.class_id} (Sec {student.section})
+                          {student.roll_number} · {student.class_id}
                         </p>
                       </div>
 
@@ -614,7 +616,11 @@ export function AttendanceModule() {
                               : matchedStatus?.badge ?? 'border-slate-200 bg-slate-50 text-slate-600'
                           }`}
                         >
-                          {leave ? 'On Leave' : matchedStatus ? matchedStatus.label : 'Not recorded'}
+                          {leave
+                            ? `${student.name} is On Leave`
+                            : matchedStatus
+                              ? `${student.name} is ${matchedStatus.label}`
+                              : 'Not recorded'}
                         </span>
                       )}
                     </li>

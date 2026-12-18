@@ -803,7 +803,7 @@ export function generateDemoDataForSchool(schoolId: string, schoolName?: string)
       target_audience: 'all',
       priority: 'normal',
       publish_date: todayStr,
-      author_name: 'Bursar & Accounts Office',
+      author_name: 'School Fee Office',
       author_role: 'Administration',
       created_at: new Date(now.getTime() - 24 * 3600000).toISOString(),
     },

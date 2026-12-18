@@ -63,8 +63,12 @@ export const ExamsDatesheetModule: React.FC = () => {
             onChange={(e) => setSelectedClass(e.target.value)}
             className="bg-[var(--t-bg)] border border-[var(--t-sand)] text-[var(--t-ink)] font-bold text-xs rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-[var(--t-primary)] focus:outline-hidden cursor-pointer"
           >
-            <option value="Grade 10">O-Levels Senior (Grade 10)</option>
-            <option value="Grade 9">O-Levels Junior (Grade 9)</option>
+            <option value="Grade 10">Class 10</option>
+            <option value="Grade 9">Class 9</option>
+            <option value="Grade 8">Class 8</option>
+            <option value="Grade 7">Class 7</option>
+            <option value="Grade 6">Class 6</option>
+            <option value="Grade 5">Class 5</option>
           </select>
 
           <button

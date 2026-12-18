@@ -94,7 +94,7 @@ export const ReportCardPrintable: React.FC<ReportCardPrintableProps> = ({
               className="text-xs font-bold uppercase tracking-widest block font-[family-name:var(--t-font-sans)]"
               style={{ color: primaryColor }}
             >
-              Registered Cambridge International &amp; Federal Board
+              Academic Progress Report
             </span>
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 font-[family-name:var(--t-font-display)] mt-0.5">
               {schoolName}
@@ -136,7 +136,7 @@ export const ReportCardPrintable: React.FC<ReportCardPrintableProps> = ({
         {/* Fee Clearance Stamp */}
         <div className="mt-2.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-300 text-emerald-900 text-xs font-bold shadow-xs">
           <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-          <span>Bursar Clearance: Tuition Fully Paid</span>
+          <span>Fee Paid</span>
           {fee?.receipt_number && (
             <span className="text-emerald-700 font-mono">({fee.receipt_number})</span>
           )}
@@ -158,7 +158,7 @@ export const ReportCardPrintable: React.FC<ReportCardPrintableProps> = ({
         </div>
         <div>
           <span className="text-slate-500 block font-bold text-xs uppercase tracking-wider">Academic Stream</span>
-          <span className="font-bold text-slate-900">{student.class_id} – Sec {student.section}</span>
+          <span className="font-bold text-slate-900">{student.class_id}</span>
         </div>
         <div>
           <span className="text-slate-500 block font-bold text-xs uppercase tracking-wider">Date Certified</span>

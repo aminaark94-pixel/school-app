@@ -45,9 +45,9 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
     parent: {
       left: [
         { label: 'Home', target: 'portal', icon: HomeIcon },
-        { label: 'Diary SS', target: 'diary', icon: DiaryIcon },
+        { label: 'Diary Pics', target: 'diary', icon: DiaryIcon },
       ],
-      fab: { label: 'Diary SS', target: 'diary', icon: DiaryIcon },
+      fab: { label: 'Diary Pics', target: 'diary', icon: DiaryIcon },
       right: [
         { label: 'Notices', target: 'communication', icon: BellIcon },
         { label: 'Attendance', target: 'attendance', icon: CalendarCheckIcon },
@@ -58,9 +58,9 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
         { label: 'Today', target: 'portal', icon: HomeIcon },
         { label: 'Attendance', target: 'attendance', icon: CalendarCheckIcon },
       ],
-      fab: { label: 'Post SS', target: 'diary', icon: CameraIcon },
+      fab: { label: 'Post Diary', target: 'diary', icon: CameraIcon },
       right: [
-        { label: 'Post SS', target: 'diary', icon: PlusPostIcon },
+        { label: 'Post Diary', target: 'diary', icon: PlusPostIcon },
         { label: 'Notices', target: 'communication', icon: BellIcon },
       ],
     },

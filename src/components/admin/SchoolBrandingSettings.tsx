@@ -35,6 +35,9 @@ export const SchoolBrandingSettings: React.FC = () => {
   const [primaryColor, setPrimaryColor] = useState(currentSchool?.primary_color || '#8B0000');
   const [secondaryColor, setSecondaryColor] = useState(currentSchool?.secondary_color || '#D4AF37');
   const [address, setAddress] = useState(currentSchool?.address || '');
+  const [enableWeeklyMonthlyTests, setEnableWeeklyMonthlyTests] = useState<boolean>(
+    currentSchool?.enable_weekly_monthly_tests !== false
+  );
   const [saved, setSaved] = useState(false);
 
   const handleSave = (e: React.FormEvent) => {
@@ -48,6 +51,7 @@ export const SchoolBrandingSettings: React.FC = () => {
       primary_color: primaryColor,
       secondary_color: secondaryColor,
       address,
+      enable_weekly_monthly_tests: enableWeeklyMonthlyTests,
     });
 
     setSaved(true);
@@ -227,6 +231,26 @@ export const SchoolBrandingSettings: React.FC = () => {
                 </button>
               ))}
             </div>
+          </div>
+
+          {/* Weekly / Monthly Tests Feature Toggle */}
+          <div className="pt-2 border-t border-slate-100">
+            <label className="flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer">
+              <div>
+                <span className="text-xs font-bold text-slate-900 block">
+                  Weekly &amp; Monthly Tests Section
+                </span>
+                <span className="text-[11px] text-slate-500">
+                  Enable or disable Weekly &amp; Monthly Test scores in the Report Cards view.
+                </span>
+              </div>
+              <input
+                type="checkbox"
+                checked={enableWeeklyMonthlyTests}
+                onChange={(e) => setEnableWeeklyMonthlyTests(e.target.checked)}
+                className="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-600"
+              />
+            </label>
           </div>
         </div>
 
