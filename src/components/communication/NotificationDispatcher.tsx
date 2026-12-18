@@ -1,5 +1,19 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { Check, ChevronRight, MessageSquare, Search, Send, Users } from 'lucide-react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import {
+  Check,
+  ChevronRight,
+  Cpu,
+  ExternalLink,
+  MessageSquare,
+  Pause,
+  Play,
+  QrCode,
+  Search,
+  Send,
+  ShieldCheck,
+  Square,
+  Users,
+} from 'lucide-react';
 import { useSchoolData } from '../../hooks/useSchoolData';
 import { Student, Fee } from '../../types';
 
@@ -30,6 +44,32 @@ interface NotificationDispatcherProps {
   initialMessageText?: string;
 }
 
+interface GatewayQueueStatus {
+  status: 'IDLE' | 'RUNNING' | 'COOLDOWN' | 'PAUSED' | 'COMPLETED';
+  total: number;
+  currentIndex: number;
+  sentCount: number;
+  failedCount: number;
+  remaining: number;
+  currentBatchSent: number;
+  cooldownRemainingSec: number;
+  settings?: {
+    minDelaySec: number;
+    maxDelaySec: number;
+    batchSize: number;
+    cooldownMin: number;
+  };
+  recentLogs?: Array<{
+    studentName: string;
+    number: string;
+    status: string;
+    reason?: string;
+    timestamp: string;
+  }>;
+}
+
+const DEFAULT_GATEWAY_URL = 'http://localhost:5001';
+
 export const NotificationDispatcher: React.FC<NotificationDispatcherProps> = ({ initialMessageText }) => {
   const { currentSchool, students, fees } = useSchoolData();
 
@@ -42,6 +82,54 @@ export const NotificationDispatcher: React.FC<NotificationDispatcherProps> = ({ 
   const [messageTemplate, setMessageTemplate] = useState<string>(() => {
     return initialMessageText || DEFAULT_TEMPLATES[0].text;
   });
+
+  // Free Local PC Gateway State (works identically in Real App & Demo)
+  const [gatewayStatus, setGatewayStatus] = useState<'OFFLINE' | 'INITIALIZING' | 'QR_READY' | 'AUTHENTICATING' | 'CONNECTED' | 'DISCONNECTED' | 'ERROR'>('OFFLINE');
+  const [gatewayQr, setGatewayQr] = useState<string | null>(null);
+  const [gatewayAccount, setGatewayAccount] = useState<{ pushname?: string; number?: string } | null>(null);
+  const [safetyPreset, setSafetyPreset] = useState<'safe' | 'ultrasafe'>('safe');
+  const [queueStatus, setQueueStatus] = useState<GatewayQueueStatus | null>(null);
+  const [gatewayFeedback, setGatewayFeedback] = useState<string | null>(null);
+
+  const pollGateway = useCallback(async () => {
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 2000);
+      const res = await fetch(`${DEFAULT_GATEWAY_URL}/api/status`, { signal: controller.signal });
+      clearTimeout(timer);
+      if (!res.ok) {
+        setGatewayStatus('OFFLINE');
+        return;
+      }
+      const data = await res.json();
+      const wa = data.whatsapp || {};
+      setGatewayStatus(wa.status || 'OFFLINE');
+      setGatewayAccount(wa.clientInfo || null);
+
+      if (wa.status === 'QR_READY' && wa.hasQr) {
+        const qrRes = await fetch(`${DEFAULT_GATEWAY_URL}/api/qr`);
+        const qrData = await qrRes.json();
+        setGatewayQr(qrData.qrDataUrl || null);
+      } else {
+        setGatewayQr(null);
+      }
+
+      const qRes = await fetch(`${DEFAULT_GATEWAY_URL}/api/queue/status`);
+      if (qRes.ok) {
+        const qData = await qRes.json();
+        setQueueStatus(qData);
+      }
+    } catch {
+      setGatewayStatus('OFFLINE');
+      setGatewayQr(null);
+    }
+  }, []);
+
+  useEffect(() => {
+    pollGateway();
+    const interval = setInterval(pollGateway, 4000);
+    return () => clearInterval(interval);
+  }, [pollGateway]);
 
   useEffect(() => {
     if (initialMessageText) {
@@ -152,22 +240,196 @@ export const NotificationDispatcher: React.FC<NotificationDispatcherProps> = ({ 
 
   const sampleRecipient = selectedList[0] || recipients[0];
 
+  const startAutoGatewayQueue = async () => {
+    if (selectedList.length === 0) return;
+    setGatewayFeedback(null);
+    const settings =
+      safetyPreset === 'ultrasafe'
+        ? { minDelaySec: 30, maxDelaySec: 50, batchSize: 30, cooldownMin: 45 }
+        : { minDelaySec: 22, maxDelaySec: 38, batchSize: 40, cooldownMin: 30 };
+
+    const items = selectedList.map((item) => ({
+      id: item.student.id,
+      number: item.phone,
+      message: buildWhatsAppMessage(messageTemplate, item.student, item.fee),
+      studentName: item.student.name,
+      parentName: item.student.parent_name || 'Parent',
+      amount: item.fee ? item.fee.amount : 0,
+    }));
+
+    try {
+      const res = await fetch(`${DEFAULT_GATEWAY_URL}/api/queue/start`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ items, settings }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setGatewayFeedback(data.error || 'Could not start safe queue.');
+        return;
+      }
+      setGatewayFeedback(`Safe anti-ban queue started for ${items.length} parents!`);
+      pollGateway();
+    } catch {
+      setGatewayFeedback('PC Gateway not reachable on localhost:5001.');
+    }
+  };
+
+  const controlGatewayQueue = async (action: 'pause' | 'resume' | 'cancel') => {
+    try {
+      await fetch(`${DEFAULT_GATEWAY_URL}/api/queue/${action}`, { method: 'POST' });
+      pollGateway();
+    } catch {
+      setGatewayFeedback('PC Gateway not reachable.');
+    }
+  };
+
   return (
     <div className="space-y-4">
       {/* Clear explanation */}
-      <div className="bg-emerald-50/80 rounded-2xl border border-emerald-200 p-4 sm:p-5">
-        <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
-            <MessageSquare className="w-5 h-5" />
+      <div className="bg-emerald-50/80 rounded-2xl border border-emerald-200 p-4 sm:p-5 space-y-3">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
+              <MessageSquare className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="text-base sm:text-lg font-bold text-emerald-950">
+                Personalized WhatsApp Alerts
+              </h2>
+              <p className="text-xs sm:text-sm text-emerald-900 mt-1 leading-relaxed">
+                Filter <strong>Fee Pending</strong> parents, tick who to message, and send each parent their exact pending amount and child&apos;s name automatically filled in.
+              </p>
+            </div>
           </div>
-          <div>
-            <h2 className="text-base sm:text-lg font-bold text-emerald-950">
-              Personalized WhatsApp Alerts
-            </h2>
-            <p className="text-xs sm:text-sm text-emerald-900 mt-1 leading-relaxed">
-              Filter <strong>Fee Pending</strong> parents, tick who to message, and send each parent their exact pending amount and child&apos;s name automatically filled in.
+          <a
+            href="/gateway-guide.html"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-emerald-200 text-emerald-900 text-xs font-bold hover:bg-emerald-100 transition"
+          >
+            <ExternalLink className="w-3.5 h-3.5" />
+            <span>PC Gateway Guide</span>
+          </a>
+        </div>
+
+        {/* Free PC Gateway Status & Anti-Ban Auto-Sender */}
+        <div className="bg-white rounded-xl border border-emerald-200/80 p-3 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Cpu className="w-4 h-4 text-slate-600" />
+              <span className="text-xs font-bold text-slate-800">
+                Free PC Auto-Sender (localhost:5001):
+              </span>
+              {gatewayStatus === 'CONNECTED' ? (
+                <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">
+                  Connected ({gatewayAccount?.pushname || 'WhatsApp'})
+                </span>
+              ) : gatewayStatus === 'QR_READY' ? (
+                <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">
+                  Scan QR Code to Link
+                </span>
+              ) : gatewayStatus === 'OFFLINE' ? (
+                <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600">
+                  Offline (Using Browser Step-by-Step)
+                </span>
+              ) : (
+                <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-100 text-blue-800">
+                  {gatewayStatus}
+                </span>
+              )}
+            </div>
+
+            {gatewayStatus === 'CONNECTED' && (
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  value={safetyPreset}
+                  onChange={(e) => setSafetyPreset(e.target.value as 'safe' | 'ultrasafe')}
+                  className="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700"
+                >
+                  <option value="safe">Safe: 22–38s gap • 40/batch • 30m break</option>
+                  <option value="ultrasafe">Ultra-Safe: 30–50s gap • 30/batch • 45m break</option>
+                </select>
+                <button
+                  type="button"
+                  disabled={selectedList.length === 0 || queueStatus?.status === 'RUNNING' || queueStatus?.status === 'COOLDOWN'}
+                  onClick={startAutoGatewayQueue}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-bold transition cursor-pointer"
+                >
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                  <span>Auto-Send ({selectedList.length}) Safely</span>
+                </button>
+              </div>
+            )}
+          </div>
+
+          {gatewayStatus === 'QR_READY' && gatewayQr && (
+            <div className="flex flex-col sm:flex-row items-center gap-4 p-3 rounded-xl bg-amber-50 border border-amber-200">
+              <img src={gatewayQr} alt="WhatsApp QR Code" className="w-36 h-36 rounded-lg border border-slate-200 bg-white p-1" />
+              <div className="text-xs text-amber-950 space-y-1">
+                <p className="font-bold flex items-center gap-1.5">
+                  <QrCode className="w-4 h-4" />
+                  <span>WhatsApp Link Karne ke Liye QR Scan Karein</span>
+                </p>
+                <p>Apne mobile par <strong>WhatsApp / WhatsApp Business &gt; Linked Devices &gt; Link a Device</strong> khol kar yeh QR scan karein. Ek baar scan karne ke baad auto-send shuru ho jayega.</p>
+              </div>
+            </div>
+          )}
+
+          {gatewayFeedback && (
+            <p className="text-xs font-semibold text-emerald-800 bg-emerald-50 px-3 py-2 rounded-lg">
+              {gatewayFeedback}
             </p>
-          </div>
+          )}
+
+          {queueStatus && queueStatus.status !== 'IDLE' && queueStatus.total > 0 && (
+            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="text-xs font-bold text-slate-800">
+                  Queue Status:{' '}
+                  <span className="text-emerald-700">{queueStatus.status}</span> • Sent{' '}
+                  {queueStatus.sentCount}/{queueStatus.total} (Failed: {queueStatus.failedCount})
+                  {queueStatus.status === 'COOLDOWN' && queueStatus.cooldownRemainingSec > 0 && (
+                    <span className="ml-2 text-amber-700">
+                      • Cooldown pause: {Math.ceil(queueStatus.cooldownRemainingSec / 60)} min left
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-center gap-1.5">
+                  {queueStatus.status === 'RUNNING' || queueStatus.status === 'COOLDOWN' ? (
+                    <button
+                      type="button"
+                      onClick={() => controlGatewayQueue('pause')}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 text-xs font-bold"
+                    >
+                      <Pause className="w-3 h-3" /> Pause
+                    </button>
+                  ) : queueStatus.status === 'PAUSED' ? (
+                    <button
+                      type="button"
+                      onClick={() => controlGatewayQueue('resume')}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold"
+                    >
+                      <Play className="w-3 h-3" /> Resume
+                    </button>
+                  ) : null}
+                  <button
+                    type="button"
+                    onClick={() => controlGatewayQueue('cancel')}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-100 text-rose-800 text-xs font-bold"
+                  >
+                    <Square className="w-3 h-3" /> Clear
+                  </button>
+                </div>
+              </div>
+              <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-emerald-600 transition-all"
+                  style={{ width: `${Math.min(100, Math.round((queueStatus.currentIndex / queueStatus.total) * 100))}%` }}
+                />
+              </div>
+            </div>
+          )}
         </div>
       </div>
 

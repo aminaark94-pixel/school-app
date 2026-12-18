@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>School App — Free WhatsApp Gateway Interactive Guide</title>
+  <style>
+    :root {
+      --blue: #1D74C6;
+      --green: #16A34A;
+      --bg: #F7F9FC;
+      --card: #FFFFFF;
+      --text: #0F172A;
+      --muted: #64748B;
+      --border: #E2E8F0;
+      --amber: #D97706;
+      --red: #E11D48;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .topbar {
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--blue), var(--green));
+      color: #fff;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+    }
+    .brand h1 { margin: 0; font-size: 17px; }
+    .brand p { margin: 0; font-size: 12px; color: var(--muted); }
+    .pill {
+      background: #DCFCE7;
+      color: #166534;
+      font-weight: 700;
+      font-size: 12px;
+      padding: 6px 12px;
+      border-radius: 999px;
+    }
+    .container {
+      max-width: 1020px;
+      margin: 24px auto;
+      padding: 0 16px 48px;
+    }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+    .tab-btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all .15s ease;
+    }
+    .tab-btn:hover { border-color: var(--blue); }
+    .tab-btn.active {
+      background: var(--blue);
+      color: #fff;
+      border-color: var(--blue);
+      box-shadow: 0 4px 12px rgba(29,116,198,0.22);
+    }
+    .slide { display: none; }
+    .slide.active { display: block; animation: fadeIn .2s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 8px rgba(15,23,42,0.04);
+    }
+    .card h2 { margin-top: 0; font-size: 19px; }
+    .flow {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .step-box {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      background: #F8FAFC;
+    }
+    .step-num {
+      display: inline-block;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--blue);
+      color: #fff;
+      font-weight: 700;
+      font-size: 13px;
+      text-align: center;
+      line-height: 26px;
+      margin-bottom: 8px;
+    }
+    .step-box h3 { margin: 4px 0; font-size: 14px; }
+    .step-box p { margin: 0; font-size: 12.5px; color: var(--muted); }
+    .sim-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-top: 16px;
+    }
+    .stat {
+      background: #F8FAFC;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .stat .label { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .stat .val { font-size: 22px; font-weight: 800; color: var(--blue); margin-top: 4px; }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      margin: 14px 0;
+    }
+    input[type="number"], select {
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .preset-btn {
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #fff;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 12px;
+    }
+    .preset-btn:hover { background: #EFF6FF; border-color: var(--blue); }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+    }
+    .badge-ok { background: #DCFCE7; color: #166534; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .badge-warn { background: #FEF3C7; color: #92400E; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .badge-bad { background: #FFE4E6; color: #9F1239; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    ul { padding-left: 18px; }
+    li { margin-bottom: 8px; font-size: 14px; }
+    .footer-nav {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 16px;
+    }
+    .nav-btn {
+      background: var(--text);
+      color: #fff;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .nav-btn.secondary { background: #E2E8F0; color: var(--text); }
+    code {
+      background: #F1F5F9;
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-size: 12.5px;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">W</div>
+      <div>
+        <h1>School App — Free WhatsApp Auto-Sender Guide</h1>
+        <p>Zero Paid API • Anti-Ban Queue • Up to 100,000 Students • Power-Cut Safe</p>
+      </div>
+    </div>
+    <span class="pill">100% Free Local PC Gateway</span>
+  </header>
+
+  <main class="container">
+    <div class="tabs" role="tablist">
+      <button class="tab-btn active" onclick="showSlide(0)">1. Kaise Kaam Karta Hai</button>
+      <button class="tab-btn" onclick="showSlide(1)">2. Anti-Ban Simulator (1 Lakh Limit)</button>
+      <button class="tab-btn" onclick="showSlide(2)">3. Light / PC Band Hone Par Resume</button>
+      <button class="tab-btn" onclick="showSlide(3)">4. School vs Testing Setup (.bat)</button>
+      <button class="tab-btn" onclick="showSlide(4)">5. Zaroori Cautions &amp; Rules</button>
+    </div>
+
+    <!-- SLIDE 0 -->
+    <section class="slide active">
+      <div class="card">
+        <h2>Poore System ka Flow (Aasan Zubaan Mein)</h2>
+        <p>Is system mein aapko koi mehangi WhatsApp API nahi khareedni parti. School ke office PC par ek chota sa free connector chalta hai jo aapke WhatsApp Business / normal WhatsApp se link hota hai.</p>
+        <div class="flow">
+          <div class="step-box">
+            <div class="step-num">1</div>
+            <h3>School App (Browser)</h3>
+            <p>Clerk app khol kar "Fee Pending Only" select karta hai aur <b>Auto-Send Safely</b> dabata hai.</p>
+          </div>
+          <div class="step-box">
+            <div class="step-num">2</div>
+            <h3>PC Gateway (Port 5001)</h3>
+            <p>Taskbar mein green <b>'W'</b> icon background mein chalta rehta hai aur poori list save kar leta hai.</p>
+          </div>
+          <div class="step-box">
+            <div class="step-num">3</div>
+            <h3>Anti-Ban Pacing</h3>
+            <p>Ek saath blast kabhi nahi hota. Har message mein 22–38s gap + har 40 messages ke baad 30 min rest.</p>
+          </div>
+          <div class="step-box">
+            <div class="step-num">4</div>
+            <h3>Parent WhatsApp</h3>
+            <p>Har parent ko us ka apna naam, bachay ka naam aur exact pending fees mil jati hai.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Minimum PC Requirements</h2>
+        <ul>
+          <li><b>Windows:</b> Windows 10 ya Windows 11 (64-bit)</li>
+          <li><b>RAM:</b> Kam az kam 4 GB (8 GB ho to aur smooth)</li>
+          <li><b>Internet:</b> Normal Wi-Fi / Broadband (PC par internet hona zaroori hai)</li>
+          <li><b>Software:</b> Sirf Node.js (jo hamari <code>.bat</code> file khud install kar leti hai — Python nahi chahiye)</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- SLIDE 1 -->
+    <section class="slide">
+      <div class="card">
+        <h2>Interactive Anti-Ban Queue Simulator (Up to 100,000 Students)</h2>
+        <p>System mein hard safety lock laga hai taake aap ghalti se bhi ek saath blast na kar sakein. Neeche student count daal kar dekhein ke safe queue kaise chalegi:</p>
+        <div class="controls">
+          <label><b>Pending Students:</b>
+            <input type="number" id="simCount" value="120" min="1" max="100000" oninput="calcSim()" />
+          </label>
+          <button class="preset-btn" onclick="setCount(100)">100</button>
+          <button class="preset-btn" onclick="setCount(1000)">1,000</button>
+          <button class="preset-btn" onclick="setCount(50000)">50,000</button>
+          <button class="preset-btn" onclick="setCount(100000)">100,000</button>
+          <label><b>Safety Mode:</b>
+            <select id="simMode" onchange="calcSim()">
+              <option value="safe">Safe (22–38s gap, 40/batch, 30m break)</option>
+              <option value="ultrasafe">Ultra-Safe (30–50s gap, 30/batch, 45m break)</option>
+            </select>
+          </label>
+        </div>
+        <div class="sim-grid">
+          <div class="stat"><div class="label">Total Batches</div><div class="val" id="resBatches">-</div></div>
+          <div class="stat"><div class="label">Cooldown Breaks</div><div class="val" id="resBreaks">-</div></div>
+          <div class="stat"><div class="label">Avg Delay / Message</div><div class="val" id="resDelay">-</div></div>
+          <div class="stat"><div class="label">Estimated Total Time</div><div class="val" id="resTime">-</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 2 -->
+    <section class="slide">
+      <div class="card">
+        <h2>Light Chali Jaye ya PC Band Ho Jaye — Auto-Resume!</h2>
+        <p>Aapne 1,000 ya 50,000 bacho ki list chalayi aur 180 messages ke baad light chali gayi? Koi masla nahi:</p>
+        <ul>
+          <li>Har message bhejne ke foran baad gateway apni progress <code>server/queue-state.json</code> mein save karta hai.</li>
+          <li>Jab PC dobara on hota hai aur gateway start hota hai, woh automatically check karta hai ke pichli queue kahan ruki thi.</li>
+          <li>Woh <b>181st student se khud dobara shuru</b> ho jata hai — kisi ko duplicate message nahi jata aur koi miss nahi hota!</li>
+          <li>Agar cooldown pause (30 min) chal raha tha aur PC band hua, to remaining cooldown time bhi yaad rakhta hai.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- SLIDE 3 -->
+    <section class="slide">
+      <div class="grid-2">
+        <div class="card">
+          <span class="badge-ok">SCHOOL DELIVERY</span>
+          <h2 style="margin-top:8px;">Install-School-Client.bat</h2>
+          <p>Yeh file school ke PC par sirf <b>ek baar double-click</b> karni hai:</p>
+          <ul>
+            <li>Node.js check &amp; auto-install karta hai.</li>
+            <li>Dependencies install karta hai.</li>
+            <li>Desktop par shortcut banata hai.</li>
+            <li><b>Windows Startup mein add karta hai</b> taake har subah PC on hote hi background mein khud chal jaye.</li>
+            <li>Taskbar mein green <b>'W'</b> icon aata hai jahan se right-click kar ke kabhi bhi <b>Exit</b> kar sakte hain.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <span class="badge-warn">AAPKI TESTING KE LIYE</span>
+          <h2 style="margin-top:8px;">Setup-Test-Local.bat</h2>
+          <p>Yeh file aapke apne PC par testing ke liye hai — <b>Startup mein koi bojh nahi daalti</b>:</p>
+          <ul>
+            <li>Node.js check &amp; dependencies install karta hai.</li>
+            <li>Sirf Desktop shortcut banata hai.</li>
+            <li><b>Windows Startup mein kuch add NAHI karta.</b></li>
+            <li>Jab test karna ho Desktop icon par double-click karein, aur kaam khatam hone par Taskbar ke green <b>'W'</b> icon par right-click kar ke <b>Exit Gateway</b> daba dein.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 4 -->
+    <section class="slide">
+      <div class="card">
+        <h2>Zaroori Cautions (WhatsApp Number Safe Rakhne ke Liye)</h2>
+        <ul>
+          <li><span class="badge-bad">DON'T</span> Bilkul naye (aaj hi banaye hue) SIM/WhatsApp number se pehle din 500 messages mat bhejein. Naye number ko pehle 1–2 haftay normal use karein.</li>
+          <li><span class="badge-ok">DO</span> Admission ke waqt parents ko bolein ke school ka official WhatsApp number apne phone mein save karein — jab log number save rakhte hain to WhatsApp kabhi spam mark nahi karta.</li>
+          <li><span class="badge-ok">DO</span> System mein built-in <b>22–38s delay + 40/batch cooldown</b> hamesha ON rakhein.</li>
+          <li><span class="badge-ok">DO</span> Bulk sending office ke usi PC par khol kar chalayein jahan green <b>'W'</b> tray icon chal raha hai aur internet active hai.</li>
+        </ul>
+      </div>
+    </section>
+
+    <div class="footer-nav">
+      <button class="nav-btn secondary" onclick="prevSlide()">← Back</button>
+      <button class="nav-btn" onclick="nextSlide()">Next →</button>
+    </div>
+  </main>
+
+  <script>
+    let current = 0;
+    const slides = document.querySelectorAll('.slide');
+    const btns = document.querySelectorAll('.tab-btn');
+
+    function showSlide(idx) {
+      current = idx;
+      slides.forEach((s, i) => s.classList.toggle('active', i === idx));
+      btns.forEach((b, i) => b.classList.toggle('active', i === idx));
+    }
+    function nextSlide() { showSlide((current + 1) % slides.length); }
+    function prevSlide() { showSlide((current - 1 + slides.length) % slides.length); }
+
+    function setCount(n) {
+      document.getElementById('simCount').value = n;
+      calcSim();
+    }
+    function calcSim() {
+      const count = Math.max(1, Math.min(100000, Number(document.getElementById('simCount').value) || 1));
+      const mode = document.getElementById('simMode').value;
+      const avgDelay = mode === 'safe' ? 30 : 40;
+      const batchSize = mode === 'safe' ? 40 : 30;
+      const breakMin = mode === 'safe' ? 30 : 45;
+
+      const batches = Math.ceil(count / batchSize);
+      const breaks = Math.max(0, batches - 1);
+      const totalMinutes = Math.round((count * avgDelay) / 60 + breaks * breakMin);
+      const hours = Math.floor(totalMinutes / 60);
+      const mins = totalMinutes % 60;
+
+      document.getElementById('resBatches').innerText = batches.toLocaleString();
+      document.getElementById('resBreaks').innerText = breaks.toLocaleString() + ' (' + breakMin + 'm each)';
+      document.getElementById('resDelay').innerText = avgDelay + ' sec';
+      document.getElementById('resTime').innerText = hours > 0 ? hours + 'h ' + mins + 'm' : mins + ' min';
+    }
+    calcSim();
+  </script>
+</body>
+</html>
